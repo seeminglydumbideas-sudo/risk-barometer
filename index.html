@@ -587,10 +587,14 @@
               <clipPath id="faceClip">
                 <circle cx="60" cy="60" r="52.5" />
               </clipPath>
-              <!-- One 90-degree Celtic cross branch (repeated 4x at 0, 90, 180, 270 deg) -->
-              <g id="celticBranch">
-                <path d="M 51.0 41.6 L 42.3 16.2 A 47.2 47.2 0 0 1 77.7 16.2 L 68.3 41.3 L 59.2 38.2 L 53.7 24.5 L 66.3 24.5 L 62.1 30.6"
-                      fill="none" stroke="#f1f5f9" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round" />
+              <!-- One 90-degree Celtic quadrant: 1 cardinal spiral branch + 1 intercalated diagonal chevron arch (4+4 total) -->
+              <g id="celticQuadrant">
+                <!-- Cardinal Celtic key spiral centered at 0 deg -->
+                <path d="M 53.2 40.1 L 43.8 15.4 A 47.5 47.5 0 0 1 76.2 15.4 L 65.2 39.1 L 59.4 37.8 L 54.7 24.4 L 65.3 24.4 L 61.8 29.9"
+                      fill="none" stroke="#f1f5f9" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" />
+                <!-- Intercalated Celtic chevron arch centered at 45 deg -->
+                <path d="M 76.6 43.4 L 83.8 18.9 A 47.5 47.5 0 0 1 101.1 36.2 Z"
+                      fill="none" stroke="#f1f5f9" stroke-width="3.6" stroke-linejoin="round" />
               </g>
             </defs>
 
@@ -610,12 +614,12 @@
               <line x1="6" y1="92" x2="114" y2="92" />
             </g>
 
-            <!-- 4-branch Celtic cross motif -->
+            <!-- 4+4 Celtic cross & intercalated arch motif -->
             <g clip-path="url(#faceClip)" opacity="0.95">
-              <use href="#celticBranch" />
-              <use href="#celticBranch" transform="rotate(90 60 60)" />
-              <use href="#celticBranch" transform="rotate(180 60 60)" />
-              <use href="#celticBranch" transform="rotate(270 60 60)" />
+              <use href="#celticQuadrant" />
+              <use href="#celticQuadrant" transform="rotate(90 60 60)" />
+              <use href="#celticQuadrant" transform="rotate(180 60 60)" />
+              <use href="#celticQuadrant" transform="rotate(270 60 60)" />
             </g>
 
             <!-- 8 iron rim rivets -->

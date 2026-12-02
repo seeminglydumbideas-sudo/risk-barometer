@@ -25,7 +25,7 @@ Designed to work identically when opened directly via `file://` or served static
 
 ### 3. Branding & Swiss Law (WSchG)
 - Do **not** replace the header logo with the official Swiss Confederation coat of arms (triangular shield with Swiss cross, in any color including monochrome/black), as it is protected under the Swiss Coat of Arms Protection Act (WSchG).
-- Retain the custom inline **4-branch Celtic round shield** SVG (or another clearly non-official graphic).
+- Retain the custom inline **4+4 Celtic round shield** SVG (or another clearly non-official graphic).
 
 ### 4. Four-Language Parity (`en`, `de`, `fr`, `it`)
 - Every `data-i18n` key in HTML, every `INCIDENTS` entry (`year`, `actor`, `name`, `dataTypes`, `summary`, and `evaluate(ctx).reason`), every `buildSummary()` tier, and every `buildActions()` item **must** be populated in all four supported languages: `en`, `de`, `fr`, and `it`.
