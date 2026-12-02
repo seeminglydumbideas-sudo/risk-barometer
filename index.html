@@ -1,0 +1,2296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;" />
+  <title>VBS Exposure Risk Barometer — Offline Self-Assessment</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dce2e8;
+      --text: #13202c;
+      --muted: #526375;
+      --swiss-red: #dc0018;
+      --swiss-red-soft: #fdecea;
+      --low: #16794c;
+      --low-bg: #e7f6ee;
+      --mod: #b4690e;
+      --mod-bg: #fef4e5;
+      --high: #d9531e;
+      --high-bg: #feede6;
+      --crit: #b91c1c;
+      --crit-bg: #fde8e8;
+      --accent: #1d4e89;
+      --accent-soft: #eaf1f8;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(19, 32, 44, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Top Privacy Strip */
+    .privacy-bar {
+      background: #13202c;
+      color: #e6edf3;
+      font-size: 0.82rem;
+      padding: 8px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .privacy-bar .badge-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      margin-right: 7px;
+      vertical-align: middle;
+    }
+    .lang-switch {
+      display: inline-flex;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .lang-switch button {
+      background: transparent;
+      color: #cbd5e1;
+      border: none;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lang-switch button.active {
+      background: var(--swiss-red);
+      color: #fff;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 24px;
+    }
+    .header-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .swiss-emblem {
+      width: 52px;
+      height: 52px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .swiss-emblem svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.25));
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: var(--surface-alt); border-color: #b7c4d0; }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { background: #163e6e; }
+
+    /* Main Grid */
+    main {
+      max-width: 1260px;
+      margin: 22px auto 48px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: minmax(330px, 460px) 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card h2 {
+      margin: 0 0 4px;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-subtitle {
+      margin: 0 0 16px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    /* Form Controls */
+    .field {
+      margin-bottom: 16px;
+    }
+    .field:last-child { margin-bottom: 0; }
+    .field label.field-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 650;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+    select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .option-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .check-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      cursor: pointer;
+      font-size: 0.84rem;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .check-card:hover { border-color: #9cb0c4; }
+    .check-card input {
+      margin-top: 2px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .check-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .check-card small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+      margin-top: 2px;
+    }
+
+    /* Barometer Dashboard */
+    .barometer-hero {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+    @media (max-width: 640px) {
+      .barometer-hero { grid-template-columns: 1fr; justify-items: center; }
+    }
+
+    .gauge-wrap {
+      width: 220px;
+      text-align: center;
+    }
+    .gauge-wrap svg {
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+    .gauge-score {
+      font-size: 2rem;
+      font-weight: 800;
+      margin-top: -18px;
+      letter-spacing: -0.02em;
+    }
+    .gauge-tier {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .tier-low { color: var(--low); background: var(--low-bg); }
+    .tier-moderate { color: var(--mod); background: var(--mod-bg); }
+    .tier-elevated { color: var(--high); background: var(--high-bg); }
+    .tier-critical { color: var(--crit); background: var(--crit-bg); }
+
+    .sub-gauges {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+    }
+    .meter-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 650;
+      margin-bottom: 5px;
+    }
+    .meter-track {
+      height: 11px;
+      background: #e6ecf2;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.35s ease, background-color 0.25s ease;
+    }
+    .meter-desc {
+      margin: 4px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .summary-callout {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 9px;
+      border-left: 4px solid var(--accent);
+      background: var(--surface-alt);
+      font-size: 0.87rem;
+    }
+
+    /* Risk Matrix */
+    .matrix-section {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .matrix-wrap {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px;
+      align-items: center;
+    }
+    .matrix-y-label {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 34px);
+      grid-template-rows: repeat(4, 24px);
+      gap: 3px;
+    }
+    .m-cell {
+      border-radius: 4px;
+      display: grid;
+      place-items: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      opacity: 0.42;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .m-cell.active {
+      opacity: 1;
+      outline: 2.5px solid #13202c;
+      transform: scale(1.08);
+      z-index: 2;
+    }
+    .m-low { background: #b7e4cc; color: #0e4f31; }
+    .m-mod { background: #fde0a8; color: #7c4707; }
+    .m-high { background: #f9bfa8; color: #8c2d09; }
+    .m-crit { background: #f6a6a6; color: #7f1010; }
+    .matrix-x-label {
+      grid-column: 2;
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .matrix-legend {
+      flex: 1;
+      min-width: 220px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Incidents List */
+    .filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .toggle-pill {
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .incident-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 15px;
+      margin-bottom: 11px;
+      background: var(--surface);
+      transition: border-color 0.15s;
+    }
+    .incident-card:last-child { margin-bottom: 0; }
+    .incident-card.match-high { border-left: 4px solid var(--crit); }
+    .incident-card.match-possible { border-left: 4px solid var(--mod); }
+    .incident-card.match-indirect { border-left: 4px solid #64748b; }
+    .incident-card.match-none { opacity: 0.65; background: var(--surface-alt); }
+
+    .incident-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .incident-title {
+      font-weight: 700;
+      font-size: 0.93rem;
+    }
+    .incident-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .match-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .tag {
+      font-size: 0.73rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #eef2f6;
+      color: #334155;
+      font-weight: 600;
+    }
+    .reason-box {
+      margin-top: 7px;
+      font-size: 0.81rem;
+      color: #243647;
+      background: var(--surface-alt);
+      padding: 6px 9px;
+      border-radius: 6px;
+    }
+
+    /* Action Checklist */
+    .action-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background: var(--surface-alt);
+      font-size: 0.86rem;
+    }
+    .action-item input {
+      margin-top: 3px;
+      accent-color: var(--low);
+      cursor: pointer;
+    }
+    .action-item.done {
+      opacity: 0.6;
+      text-decoration: line-through;
+    }
+    .prio {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .prio-now { background: var(--crit-bg); color: var(--crit); }
+    .prio-soon { background: var(--mod-bg); color: var(--mod); }
+    .prio-ongoing { background: var(--accent-soft); color: var(--accent); }
+
+    /* Audit / Transparency Drawer */
+    details.audit {
+      margin-top: 10px;
+    }
+    details.audit summary {
+      cursor: pointer;
+      font-weight: 650;
+      font-size: 0.88rem;
+      color: var(--accent);
+      padding: 4px 0;
+    }
+    pre.json-view {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.76rem;
+      max-height: 320px;
+    }
+
+    footer {
+      max-width: 1260px;
+      margin: 0 auto 30px;
+      padding: 0 20px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    @media print {
+      .privacy-bar, .header-actions, details.audit, .toggle-pill { display: none !important; }
+      body { background: #fff; }
+      main { grid-template-columns: 1fr; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="privacy-bar">
+    <div>
+      <span class="badge-dot"></span>
+      <span data-i18n="privacyBanner">100% Offline & Client-Side — Zero network calls, zero tracking, no PII collected.</span>
+    </div>
+    <div class="lang-switch" role="group" aria-label="Language switch">
+      <button type="button" id="btn-en" class="active" onclick="setLang('en')">EN</button>
+      <button type="button" id="btn-de" onclick="setLang('de')">DE</button>
+      <button type="button" id="btn-fr" onclick="setLang('fr')">FR</button>
+      <button type="button" id="btn-it" onclick="setLang('it')">IT</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="swiss-emblem" aria-hidden="true">
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Celtic Round Shield Emblem">
+            <defs>
+              <radialGradient id="shieldWood" cx="45%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="#c92420" />
+                <stop offset="70%" stop-color="#a11917" />
+                <stop offset="100%" stop-color="#76100f" />
+              </radialGradient>
+              <radialGradient id="ironRim" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#64748b" />
+                <stop offset="50%" stop-color="#334155" />
+                <stop offset="100%" stop-color="#0f172a" />
+              </radialGradient>
+              <radialGradient id="ironBoss" cx="36%" cy="32%" r="65%">
+                <stop offset="0%" stop-color="#cbd5e1" />
+                <stop offset="35%" stop-color="#64748b" />
+                <stop offset="75%" stop-color="#334155" />
+                <stop offset="100%" stop-color="#0f172a" />
+              </radialGradient>
+              <clipPath id="faceClip">
+                <circle cx="60" cy="60" r="52.5" />
+              </clipPath>
+              <!-- One 120-degree Celtic sector (spiral key + chevron arch) -->
+              <g id="celticSector">
+                <!-- White Celtic key spiral centered at top (0 deg) -->
+                <path d="M 52.3 41.0 L 39.2 17.3 A 47.5 47.5 0 0 1 80.8 17.3 L 66.6 39.6 L 58.5 38.1 L 53.7 24.1 L 66.3 24.1 L 62.1 30.1"
+                      fill="none" stroke="#f1f5f9" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
+                <!-- White Celtic chevron arch centered at 60 deg -->
+                <path d="M 78.6 49.2 L 89.2 22.6 A 47.5 47.5 0 0 1 107.0 53.4 Z"
+                      fill="none" stroke="#f1f5f9" stroke-width="4.4" stroke-linejoin="round" />
+              </g>
+            </defs>
+
+            <!-- Outer forged-iron rim -->
+            <circle cx="60" cy="60" r="58.5" fill="url(#ironRim)" stroke="#0f172a" stroke-width="1.5" />
+
+            <!-- Crimson red wooden shield face -->
+            <circle cx="60" cy="60" r="52.5" fill="url(#shieldWood)" />
+
+            <!-- Subtle horizontal plank grain lines -->
+            <g clip-path="url(#faceClip)" stroke="#4c0909" stroke-opacity="0.32" stroke-width="0.9">
+              <line x1="6" y1="22" x2="114" y2="22" />
+              <line x1="6" y1="36" x2="114" y2="36" />
+              <line x1="6" y1="50" x2="114" y2="50" />
+              <line x1="6" y1="64" x2="114" y2="64" />
+              <line x1="6" y1="78" x2="114" y2="78" />
+              <line x1="6" y1="92" x2="114" y2="92" />
+            </g>
+
+            <!-- 3-fold Celtic white motif -->
+            <g clip-path="url(#faceClip)" opacity="0.94">
+              <use href="#celticSector" />
+              <use href="#celticSector" transform="rotate(120 60 60)" />
+              <use href="#celticSector" transform="rotate(240 60 60)" />
+            </g>
+
+            <!-- 8 iron rim rivets -->
+            <g fill="#94a3b8" stroke="#0f172a" stroke-width="0.7">
+              <circle cx="60.0" cy="4.5" r="1.6" />
+              <circle cx="99.2" cy="20.8" r="1.6" />
+              <circle cx="115.5" cy="60.0" r="1.6" />
+              <circle cx="99.2" cy="99.2" r="1.6" />
+              <circle cx="60.0" cy="115.5" r="1.6" />
+              <circle cx="20.8" cy="99.2" r="1.6" />
+              <circle cx="4.5" cy="60.0" r="1.6" />
+              <circle cx="20.8" cy="20.8" r="1.6" />
+            </g>
+
+            <!-- Center forged-iron boss (umbo) -->
+            <circle cx="60" cy="60" r="19" fill="#334155" stroke="#0f172a" stroke-width="1.4" />
+            <circle cx="60" cy="60" r="13.8" fill="url(#ironBoss)" stroke="#1e293b" stroke-width="1" />
+
+            <!-- 6 boss flange rivets -->
+            <g fill="#cbd5e1" stroke="#0f172a" stroke-width="0.6">
+              <circle cx="68.1" cy="46.0" r="1.35" />
+              <circle cx="76.2" cy="60.0" r="1.35" />
+              <circle cx="68.1" cy="74.0" r="1.35" />
+              <circle cx="51.9" cy="74.0" r="1.35" />
+              <circle cx="43.8" cy="60.0" r="1.35" />
+              <circle cx="51.9" cy="46.0" r="1.35" />
+            </g>
+          </svg>
+        </div>
+        <div>
+          <h1 data-i18n="title">VBS Exposure Risk Barometer</h1>
+          <p data-i18n="subtitle">Anonymous self-assessment of personal & division exposure across publicly known Swiss federal incidents</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn" onclick="resetForm()" data-i18n="resetBtn">Reset</button>
+        <button type="button" class="btn btn-primary" onclick="window.print()" data-i18n="printBtn">Print / Save PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT COLUMN: INPUTS -->
+    <section aria-label="Assessment Inputs">
+      <div class="card">
+        <h2 data-i18n="sec1Title">1. Organization, Division & Function</h2>
+        <p class="card-subtitle" data-i18n="sec1Sub">Select broad categories only — never enter names, unit numbers, or classified info.</p>
+
+        <div class="field">
+          <label class="field-label" for="employmentStatus" data-i18n="lblStatus">Employment / Pension Relationship</label>
+          <select id="employmentStatus" onchange="recalculate()">
+            <option value="federal_current" data-i18n="optFedCurrent">Current Federal Employee (Publica-insured)</option>
+            <option value="federal_former" data-i18n="optFedFormer">Former Federal Employee (Publica-insured)</option>
+            <option value="militia" data-i18n="optMilitia">Swiss Armed Forces Militia / Conscript only (non-federal staff)</option>
+            <option value="contractor" data-i18n="optContractor">External Contractor / Defense Supplier (e.g., RUAG / IT partner)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="division" data-i18n="lblDivision">Primary VBS Office / Organizational Unit</label>
+          <select id="division" onchange="recalculate()">
+            <option value="gs_vbs" data-i18n="divGsVbs">General Secretariat (GS-VBS)</option>
+            <option value="vtg_general" data-i18n="divVtg">Swiss Armed Forces — General / Ground / Logistics (VTG)</option>
+            <option value="air_force" data-i18n="divAir">Swiss Air Force (Luftwaffe)</option>
+            <option value="mp_special" data-i18n="divMp">Military Police / Special Forces / Counter-Espionage (MP / KSK / Mil Sich)</option>
+            <option value="ndb" data-i18n="divNdb">Federal Intelligence Service (NDB / FIS)</option>
+            <option value="armasuisse" data-i18n="divArmasuisse">Federal Office for Defence Procurement (armasuisse)</option>
+            <option value="cyber_cmd" data-i18n="divCyber">Cyber Command / ICT (Kommando Cyber / ex-FUB)</option>
+            <option value="babs" data-i18n="divBabs">Federal Office for Civil Protection (BABS)</option>
+            <option value="baspo" data-i18n="divBaspo">Federal Office of Sport (BASPO)</option>
+            <option value="other_fed" data-i18n="divOther">Other Swiss Federal Department (Non-VBS admin.ch)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" data-i18n="lblPeriods">Active Employment / Service Periods</label>
+          <div class="option-grid">
+            <label class="check-card">
+              <input type="checkbox" name="period" value="2025_2026" checked onchange="recalculate()" />
+              <span><strong>2025–2026</strong><small data-i18n="perRecent">Current / recent</small></span>
+            </label>
+            <label class="check-card">
+              <input type="checkbox" name="period" value="2023_2024" checked onchange="recalculate()" />
+              <span><strong>2023–2024</strong><small>Xplain / Ultra / Concevis</small></span>
+            </label>
+            <label class="check-card">
+              <input type="checkbox" name="period" value="2020_2022" onchange="recalculate()" />
+              <span><strong>2020–2022</strong><small data-i18n="perLms">LMS era</small></span>
+            </label>
+            <label class="check-card">
+              <input type="checkbox" name="period" value="pre_2020" onchange="recalculate()" />
+              <span><strong data-i18n="perPre2020">Before 2020</strong><small data-i18n="perArchive">Historical / RUAG</small></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" data-i18n="lblRoles">Role & Platform Touchpoints (select all that apply)</label>
+          <div class="option-stack">
+            <label class="check-card">
+              <input type="checkbox" name="role" value="sensitive_ops" onchange="recalculate()" />
+              <span><strong data-i18n="roleSens">Security-cleared / Covert / High-Sensitivity Function</strong><small data-i18n="roleSensSub">Intelligence, special operations, senior leadership, or PSP-cleared roles</small></span>
+            </label>
+            <label class="check-card">
+              <input type="checkbox" name="role" value="procurement" onchange="recalculate()" />
+              <span><strong data-i18n="roleProc">Procurement / External Defense Vendor Contact</strong><small data-i18n="roleProcSub">Regular contracts or correspondence with external suppliers (RUAG, Ultra, IT vendors)</small></span>
+            </label>
+            <label class="check-card">
+              <input type="checkbox" name="role" value="sharepoint" onchange="recalculate()" />
+              <span><strong data-i18n="roleSp">Used BIT / Federal SharePoint Workspaces</strong><small data-i18n="roleSpSub">Collaboration portals hosted by BIT (affected in Jul–Aug 2026)</small></span>
+            </label>
+            <label class="check-card">
+              <input type="checkbox" name="role" value="lms" onchange="recalculate()" />
+              <span><strong data-i18n="roleLms">Used Swiss Armed Forces E-Learning (LMS)</strong><small data-i18n="roleLmsSub">Account active on LMS around 2021</small></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="sec2Title">2. Personal Digital Footprint & Hygiene</h2>
+        <p class="card-subtitle" data-i18n="sec2Sub">Estimates secondary exposure via commercial leaks, OSINT correlation, and infostealers.</p>
+
+        <div class="field">
+          <label class="field-label" for="emailReuse" data-i18n="lblEmailReuse">Official Work Email Reuse on External Websites</label>
+          <select id="emailReuse" onchange="recalculate()">
+            <option value="none" data-i18n="emailNone">Never — strictly internal / official government use only</option>
+            <option value="some" data-i18n="emailSome">Occasionally — conferences, hotels, professional newsletters</option>
+            <option value="frequent" data-i18n="emailFreq">Frequently — commercial services, forums, or LinkedIn</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="osintProfile" data-i18n="lblOsint">Public OSINT Visibility (LinkedIn, Directories, Social Media)</label>
+          <select id="osintProfile" onchange="recalculate()">
+            <option value="low" data-i18n="osintLow">Low — VBS employer and function are not publicly listed</option>
+            <option value="medium" data-i18n="osintMed">Moderate — VBS / Federal Administration listed with generic title</option>
+            <option value="high" data-i18n="osintHigh">High — Specific division, unit, or defense projects publicly visible</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="deviceHygiene" data-i18n="lblHygiene">Device & Credential Hygiene</label>
+          <select id="deviceHygiene" onchange="recalculate()">
+            <option value="strict" data-i18n="hygStrict">Strict — Managed work devices only, unique passwords & MFA everywhere</option>
+            <option value="mixed" data-i18n="hygMixed">Mixed — Occasional personal device access or minor password reuse</option>
+            <option value="risky" data-i18n="hygRisky">At-Risk — Frequent unmanaged device logins or reused passwords</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="hibpResult" data-i18n="lblHibp">External Self-Check Result (iBarry / Have I Been Pwned)</label>
+          <select id="hibpResult" onchange="recalculate()">
+            <option value="unchecked" data-i18n="hibpUnchecked">Not checked yet (check externally — never enter your email here)</option>
+            <option value="clean" data-i18n="hibpClean">Checked externally — 0 breach hits found</option>
+            <option value="minor" data-i18n="hibpMinor">Checked externally — 1–2 commercial breach hits found</option>
+            <option value="major" data-i18n="hibpMajor">Checked externally — 3+ hits or password / infostealer hit found</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: OUTPUTS -->
+    <section aria-label="Risk Barometer Results">
+      <div class="card">
+        <h2 data-i18n="resTitle">Exposure Risk Barometer</h2>
+        <p class="card-subtitle" data-i18n="resSub">Live risk estimate combining known incident overlap with personal & functional sensitivity.</p>
+
+        <div class="barometer-hero">
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 220 128" aria-label="Overall Risk Gauge">
+              <!-- Track -->
+              <path d="M 22 112 A 88 88 0 0 1 198 112" fill="none" stroke="#e6ecf2" stroke-width="18" stroke-linecap="round"/>
+              <!-- Colored Segments Subtle Background -->
+              <path id="gaugeArc" d="M 22 112 A 88 88 0 0 1 198 112" fill="none" stroke="#16794c" stroke-width="18" stroke-linecap="round" stroke-dasharray="276.46" stroke-dashoffset="276.46" style="transition: stroke-dashoffset 0.4s ease, stroke 0.3s ease;"/>
+              <!-- Needle -->
+              <g id="gaugeNeedle" transform="rotate(-90 110 112)" style="transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);">
+                <line x1="110" y1="112" x2="110" y2="34" stroke="#13202c" stroke-width="3.5" stroke-linecap="round"/>
+                <circle cx="110" cy="112" r="7" fill="#13202c"/>
+                <circle cx="110" cy="112" r="3" fill="#ffffff"/>
+              </g>
+            </svg>
+            <div class="gauge-score" id="overallScore">0 / 100</div>
+            <div class="gauge-tier tier-low" id="overallTier">LOW</div>
+          </div>
+
+          <div class="sub-gauges">
+            <div>
+              <div class="meter-row-head">
+                <span data-i18n="meterPersonal">Personal Data (PII) Exposure</span>
+                <span id="personalScoreTxt">0 / 100</span>
+              </div>
+              <div class="meter-track"><div class="meter-fill" id="personalBar"></div></div>
+              <p class="meter-desc" data-i18n="meterPersonalDesc">Likelihood that personal records (AHV, salary, address, email, credentials) appear in breaches.</p>
+            </div>
+
+            <div>
+              <div class="meter-row-head">
+                <span data-i18n="meterFunction">Function & Division Exposure Impact</span>
+                <span id="functionScoreTxt">0 / 100</span>
+              </div>
+              <div class="meter-track"><div class="meter-fill" id="functionBar"></div></div>
+              <p class="meter-desc" data-i18n="meterFunctionDesc">Combined overlap with division-specific leaks and operational sensitivity of role linkage.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="summary-callout" id="summaryText"></div>
+
+        <div class="matrix-section">
+          <div class="matrix-wrap">
+            <div class="matrix-y-label" data-i18n="matrixY">Function Risk</div>
+            <div class="matrix-grid" id="riskMatrix" aria-label="4x4 Exposure Risk Matrix"></div>
+            <div class="matrix-x-label" data-i18n="matrixX">Personal PII Exposure →</div>
+          </div>
+          <div class="matrix-legend" id="matrixLegend"></div>
+        </div>
+      </div>
+
+      <!-- MATCHED INCIDENTS -->
+      <div class="card">
+        <div class="filter-row">
+          <div>
+            <h2 style="margin:0;" data-i18n="incTitle">Potentially Relevant Public Incidents</h2>
+          </div>
+          <label class="toggle-pill">
+            <input type="checkbox" id="showAllIncidents" onchange="recalculate()" />
+            <span data-i18n="showAll">Show non-matching catalog entries</span>
+          </label>
+        </div>
+        <p class="card-subtitle" data-i18n="incSub">Based strictly on publicly reported Swiss government and vendor breaches (no leaked data is accessed).</p>
+        <div id="incidentsContainer"></div>
+      </div>
+
+      <!-- RECOMMENDED ACTIONS -->
+      <div class="card">
+        <h2 data-i18n="actTitle">Tailored Defensive Checklist</h2>
+        <p class="card-subtitle" data-i18n="actSub">Concrete steps prioritized by your risk profile. Checkboxes stay in memory only and reset on reload.</p>
+        <div id="actionsContainer"></div>
+      </div>
+
+      <!-- TRANSPARENCY / AUDIT -->
+      <div class="card">
+        <details class="audit">
+          <summary data-i18n="auditTitle">Transparency: Scoring Formula & Embedded Incident Catalog (JSON)</summary>
+          <p style="font-size:0.83rem; color:var(--muted); margin:10px 0;" data-i18n="auditDesc">
+            You can audit or update this tool by editing the <code>INCIDENTS</code> array directly inside this single HTML file. No external files or servers are required.
+          </p>
+          <pre class="json-view" id="catalogJson"></pre>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p data-i18n="footerNote">
+      Disclaimer: This barometer provides an indicative self-assessment based on publicly disclosed cybersecurity incidents up to late 2026. It does not query leaked databases and cannot confirm individual compromise. For official guidance or suspected compromise, contact your VBS Information Security Officer (ISBO) or the National Cyber Security Centre (BACS / NCSC).
+    </p>
+  </footer>
+
+  <script>
+    /* =========================================================================
+       EMBEDDED PUBLIC INCIDENT CATALOG (Update here when new breaches occur)
+       ========================================================================= */
+    const INCIDENTS = [
+      {
+        id: "publica_pk_softech_2026",
+        year: {
+          en: "2026 (Sep–Nov)",
+          de: "2026 (Sep.–Nov.)",
+          fr: "2026 (sept.–nov.)",
+          it: "2026 (set.–nov.)"
+        },
+        actor: {
+          en: "Akira ransomware",
+          de: "Akira-Ransomware",
+          fr: "Rançongiciel Akira",
+          it: "Ransomware Akira"
+        },
+        name: {
+          en: "PK Softech AG / Publica Supply-Chain Breach",
+          de: "PK Softech AG / Publica Lieferketten-Vorfall",
+          fr: "Faille de la chaîne d'approvisionnement PK Softech AG / Publica",
+          it: "Violazione della catena di fornitura PK Softech AG / Publica"
+        },
+        dataTypes: {
+          en: ["Full Name", "DOB", "AHV Number", "Salary", "Pension Assets", "Address/Bank"],
+          de: ["Name", "Geburtsdatum", "AHV-Nummer", "Lohn", "Pensionskassendaten", "Adresse/Bank"],
+          fr: ["Nom complet", "Date de naissance", "Numéro AVS", "Salaire", "Avoirs de prévoyance", "Adresse/Banque"],
+          it: ["Nome completo", "Data di nascita", "Numero AVS", "Salario", "Averi di previdenza", "Indirizzo/Banca"]
+        },
+        summary: {
+          en: "~100 GB of un-pseudonymized test-environment data affecting >100,000 current and former federal employees insured with Publica, including VBS, elite military, and NDB personnel.",
+          de: "Ca. 100 GB unpseudonymisierte Testumgebungsdaten von über 100'000 aktiven und ehemaligen Bundesangestellten (Publica), inkl. VBS, Armee-Spezialkräften und NDB.",
+          fr: "Env. 100 Go de données non pseudonymisées d'un environnement de test touchant plus de 100 000 employés fédéraux actuels et anciens assurés auprès de Publica, y compris le personnel du DDPS, des forces spéciales et du SRC.",
+          it: "Circa 100 GB di dati non pseudonimizzati da un ambiente di test relativi a oltre 100'000 dipendenti federali attuali ed ex assicurati presso Publica, incluso il personale del DDPS, delle forze speciali e del SIC."
+        },
+        evaluate(ctx) {
+          const isPublica = ctx.status === "federal_current" || ctx.status === "federal_former";
+          if (!isPublica) {
+            return {
+              level: "none", pii: 0, func: 0,
+              reason: {
+                en: "Primarily affects Publica-insured federal employees.",
+                de: "Betrifft primär bei Publica versicherte Bundesangestellte.",
+                fr: "Concerne principalement les employés fédéraux assurés auprès de Publica.",
+                it: "Riguarda principalmente i dipendenti federali assicurati presso Publica."
+              }
+            };
+          }
+          const sensitiveUnit = ["ndb", "mp_special"].includes(ctx.division) || ctx.roles.includes("sensitive_ops");
+          const pii = ctx.status === "federal_current" ? 45 : 36;
+          const func = sensitiveUnit ? 38 : 18;
+          return {
+            level: "high",
+            pii,
+            func,
+            reason: {
+              en: sensitiveUnit
+                ? "High likelihood: Publica insures federal employees, and media/official reports highlighted heightened national-security risk for VBS/NDB/sensitive personnel."
+                : "High likelihood: Over 100,000 current and former Publica-insured federal employees are affected.",
+              de: sensitiveUnit
+                ? "Hohe Wahrscheinlichkeit: Publica versichert Bundespersonal; Medien und Behörden warnten besonders vor Risiken für VBS/NDB und exponierte Funktionen."
+                : "Hohe Wahrscheinlichkeit: Über 100'000 aktive und ehemalige bei Publica versicherte Bundesangestellte sind betroffen.",
+              fr: sensitiveUnit
+                ? "Forte probabilité : Publica assure le personnel fédéral, et les rapports officiels/médiatiques ont souligné un risque accru pour la sécurité nationale concernant le personnel du DDPS, du SRC et les fonctions sensibles."
+                : "Forte probabilité : plus de 100 000 employés fédéraux actuels et anciens assurés auprès de Publica sont concernés.",
+              it: sensitiveUnit
+                ? "Alta probabilità: Publica assicura il personale federale e i rapporti ufficiali/mediatici hanno evidenziato un rischio elevato per la sicurezza nazionale riguardante il personale del DDPS, del SIC e le funzioni sensibili."
+                : "Alta probabilità: sono interessati oltre 100'000 dipendenti federali attuali ed ex assicurati presso Publica."
+            }
+          };
+        }
+      },
+      {
+        id: "xplain_2023",
+        year: {
+          en: "2023 (May–Jun)",
+          de: "2023 (Mai–Jun.)",
+          fr: "2023 (mai–juin)",
+          it: "2023 (mag.–giu.)"
+        },
+        actor: {
+          en: "Play ransomware",
+          de: "Play-Ransomware",
+          fr: "Rançongiciel Play",
+          it: "Ransomware Play"
+        },
+        name: {
+          en: "Xplain AG Ransomware Leak (NCSC/BACS Report 2024)",
+          de: "Xplain AG Ransomware-Datenleck (BACS-Bericht 2024)",
+          fr: "Fuite de données Xplain AG (Rapport OFCS 2024)",
+          it: "Fuga di dati Xplain AG (Rapporto UFCS 2024)"
+        },
+        dataTypes: {
+          en: ["Personal Data", "Military Police Reports", "IT Docs", "Some Credentials"],
+          de: ["Personendaten", "Militärpolizei-Rapporte", "IT-Dokumentation", "Einzelne Passwörter"],
+          fr: ["Données personnelles", "Rapports de la Police militaire", "Docs informatiques", "Certains mots de passe"],
+          it: ["Dati personali", "Rapporti della Polizia militare", "Documentazione IT", "Alcune credenziali"]
+        },
+        summary: {
+          en: "~65,000 federal-related files published on the darknet (~3% attributable to VBS/DDPS), including Military Police excerpts, armasuisse records, and names of special unit / counter-espionage personnel.",
+          de: "Ca. 65'000 bundesbezogene Dokumente im Darknet publiziert (ca. 3 % VBS), inkl. Militärpolizei-Auszügen, armasuisse-Daten sowie Namen von Spezialkräften/Spionageabwehr.",
+          fr: "Env. 65 000 documents liés à la Confédération publiés sur le darknet (env. 3 % attribuables au DDPS), incluant des extraits de la Police militaire, des dossiers armasuisse et des noms de membres d'unités spéciales / du contre-espionnage.",
+          it: "Circa 65'000 documenti relativi alla Confederazione pubblicati sul darknet (circa 3% riconducibili al DDPS), inclusi estratti della Polizia militare, atti di armasuisse e nomi di membri di unità speciali / controspionaggio."
+        },
+        evaluate(ctx) {
+          const inEra = ctx.periods.includes("2023_2024") || ctx.periods.includes("2020_2022") || ctx.periods.includes("pre_2020");
+          if (!inEra) {
+            return {
+              level: "none", pii: 0, func: 0,
+              reason: {
+                en: "Exfiltrated in May 2023 (prior to your selected active periods).",
+                de: "Abfluss erfolgte im Mai 2023 (vor Ihren gewählten Zeiträumen).",
+                fr: "Exfiltré en mai 2023 (avant vos périodes d'activité sélectionnées).",
+                it: "Esfiltrato nel maggio 2023 (prima dei periodi di attività selezionati)."
+              }
+            };
+          }
+          if (ctx.division === "mp_special") {
+            return {
+              level: "high",
+              pii: 24,
+              func: 34,
+              reason: {
+                en: "Direct division overlap: BACS/media reports confirmed Military Police excerpts and special-unit / counter-espionage names in the leaked files.",
+                de: "Direkte Überschneidung: Berichte bestätigten Auszüge aus Militärpolizei-Rapporten sowie Namen aus Sondereinheiten/Spionageabwehr.",
+                fr: "Recoupement direct : les rapports de l'OFCS et des médias ont confirmé la présence d'extraits de la Police militaire et de noms d'unités spéciales / de contre-espionnage.",
+                it: "Sovrapposizione diretta: i rapporti dell'UFCS e dei media hanno confermato estratti della Polizia militare e nomi di unità speciali / controspionaggio nei file trafugati."
+              }
+            };
+          }
+          if (["armasuisse", "ndb", "cyber_cmd", "other_fed"].includes(ctx.division)) {
+            return {
+              level: "possible",
+              pii: 12,
+              func: 16,
+              reason: {
+                en: "Possible overlap: ~3% of leaked federal files traced to VBS (including armasuisse) alongside FDJP/police agencies.",
+                de: "Mögliche Überschneidung: Rund 3 % der Bundesdaten stammten aus dem VBS (u. a. armasuisse) neben EJPD/Polizeistellen.",
+                fr: "Recoupement possible : env. 3 % des fichiers fédéraux divulgués provenaient du DDPS (dont armasuisse), aux côtés du DFJP et des autorités policières.",
+                it: "Possibile sovrapposizione: circa il 3% dei file federali divulgati proveniva dal DDPS (tra cui armasuisse), oltre a DFGP e autorità di polizia."
+              }
+            };
+          }
+          return {
+            level: "indirect",
+            pii: 4,
+            func: 6,
+            reason: {
+              en: "Low/indirect overlap: Your selected unit was not a primary source of Xplain datasets, though cross-department correspondence existed.",
+              de: "Geringe/indirekte Überschneidung: Ihre Einheit war keine Hauptquelle, Querverbindungen in Korrespondenzen sind aber möglich.",
+              fr: "Recoupement faible/indirect : votre unité n'était pas une source principale des données Xplain, bien que des correspondances interdépartementales aient existé.",
+              it: "Sovrapposizione bassa/indiretta: la sua unità non era una fonte primaria dei dati Xplain, sebbene esistessero corrispondenze interdipartimentali."
+            }
+          };
+        }
+      },
+      {
+        id: "bit_sharepoint_2026",
+        year: {
+          en: "2026 (Jul–Aug)",
+          de: "2026 (Jul.–Aug.)",
+          fr: "2026 (juil.–août)",
+          it: "2026 (lug.–ago.)"
+        },
+        actor: {
+          en: "SharePoint vulnerability exploitation",
+          de: "Ausnutzung von SharePoint-Schwachstellen",
+          fr: "Exploitation de failles SharePoint",
+          it: "Sfruttamento di vulnerabilità SharePoint"
+        },
+        name: {
+          en: "BIT Federal SharePoint Server Compromise",
+          de: "Kompromittierung von BIT-SharePoint-Servern",
+          fr: "Compromission de serveurs SharePoint de l'OFIT",
+          it: "Compromissione dei server SharePoint dell'UFIT"
+        },
+        dataTypes: {
+          en: ["Account Credentials (~200 accounts)", "Workspace Metadata"],
+          de: ["Zugangsdaten (~200 Konten)", "Workspace-Metadaten"],
+          fr: ["Identifiants (~200 comptes)", "Métadonnées d'espaces de travail"],
+          it: ["Credenziali (~200 account)", "Metadati degli spazi di lavoro"]
+        },
+        summary: {
+          en: "Attackers exploited Microsoft SharePoint flaws on BIT servers, compromising ~200 federal user/technical accounts. Authorities noted highly classified or highly sensitive PII was not authorized on this platform.",
+          de: "Ausnutzung von SharePoint-Schwachstellen beim BIT; ca. 200 Benutzer- und technische Konten kompromittiert. Besonders schützenswerte Daten waren auf der Plattform nicht zugelassen.",
+          fr: "Exploitation de failles Microsoft SharePoint sur les serveurs de l'OFIT, compromettant env. 200 comptes utilisateurs et techniques. Les données hautement classifiées ou particulièrement sensibles n'y étaient pas autorisées.",
+          it: "Sfruttamento di falle Microsoft SharePoint sui server dell'UFIT, con compromissione di circa 200 account utente e tecnici. I dati altamente classificati o particolarmente degni di protezione non erano autorizzati sulla piattaforma."
+        },
+        evaluate(ctx) {
+          const inEra = ctx.periods.includes("2025_2026");
+          const usesSp = ctx.roles.includes("sharepoint");
+          if (!inEra || ctx.status === "militia") {
+            return {
+              level: "none", pii: 0, func: 0,
+              reason: {
+                en: "Requires federal SharePoint activity in mid-2026.",
+                de: "Betrifft Bundes-SharePoint-Nutzende Mitte 2026.",
+                fr: "Concerne les utilisateurs SharePoint de la Confédération à la mi-2026.",
+                it: "Riguarda gli utenti SharePoint della Confederazione a metà 2026."
+              }
+            };
+          }
+          if (usesSp) {
+            return {
+              level: "possible",
+              pii: 10,
+              func: 12,
+              reason: {
+                en: "Possible overlap: You indicated use of BIT SharePoint workspaces during 2025–2026 (~200 accounts affected federation-wide).",
+                de: "Mögliche Überschneidung: Nutzung von BIT-SharePoint-Workspaces in 2025–2026 angegeben (bundesweit ca. 200 Konten betroffen).",
+                fr: "Recoupement possible : utilisation d'espaces SharePoint de l'OFIT indiquée en 2025–2026 (env. 200 comptes touchés au niveau fédéral).",
+                it: "Possibile sovrapposizione: indicato utilizzo di spazi SharePoint dell'UFIT nel 2025–2026 (circa 200 account colpiti a livello federale)."
+              }
+            };
+          }
+          return {
+            level: "none", pii: 0, func: 0,
+            reason: {
+              en: "No BIT SharePoint workspace usage selected.",
+              de: "Keine BIT-SharePoint-Nutzung ausgewählt.",
+              fr: "Aucune utilisation d'espaces SharePoint OFIT sélectionnée.",
+              it: "Nessun utilizzo di spazi SharePoint UFIT selezionato."
+            }
+          };
+        }
+      },
+      {
+        id: "ultra_2024",
+        year: {
+          en: "2024 (Jan)",
+          de: "2024 (Jan.)",
+          fr: "2024 (janv.)",
+          it: "2024 (gen.)"
+        },
+        actor: {
+          en: "Ransomware / Darknet Leak",
+          de: "Ransomware / Darknet-Leak",
+          fr: "Rançongiciel / Fuite Darknet",
+          it: "Ransomware / Fuga Darknet"
+        },
+        name: {
+          en: "Ultra Intelligence & Communications Breach",
+          de: "Datenleck bei Ultra Intelligence & Communications",
+          fr: "Fuite de données chez Ultra Intelligence & Communications",
+          it: "Fuga di dati presso Ultra Intelligence & Communications"
+        },
+        dataTypes: {
+          en: ["Defense Contracts", "Payment Records", "Business Correspondence/Contacts"],
+          de: ["Rüstungsverträge", "Zahlungsbelege", "Geschäftskorrespondenz/Kontakte"],
+          fr: ["Contrats d'armement", "Justificatifs de paiement", "Correspondance / Contacts pro"],
+          it: ["Contratti di armamento", "Ricevute di pagamento", "Corrispondenza / Contatti di lavoro"]
+        },
+        summary: {
+          en: "~30 GB leaked from a US defense/communications supplier containing contracts and correspondence linked to the Swiss Air Force, armasuisse, and RUAG.",
+          de: "Ca. 30 GB von einem US-Rüstungs-/Kommunikationslieferanten geleakt, inkl. Verträgen und Korrespondenz mit Schweizer Luftwaffe, armasuisse und RUAG.",
+          fr: "Env. 30 Go divulgués par un fournisseur américain de technologies de défense/communication, contenant des contrats et correspondances liés aux Forces aériennes suisses, à armasuisse et à RUAG.",
+          it: "Circa 30 GB trafugati a un fornitore statunitense di tecnologie di difesa e comunicazione, con contratti e corrispondenza relativi alle Forze aeree svizzere, armasuisse e RUAG."
+        },
+        evaluate(ctx) {
+          const inEra = ctx.periods.includes("2023_2024") || ctx.periods.includes("2020_2022");
+          if (!inEra) {
+            return {
+              level: "none", pii: 0, func: 0,
+              reason: {
+                en: "Outside relevant timeframe (prior to Jan 2024).",
+                de: "Ausserhalb des relevanten Zeitraums (vor Jan. 2024).",
+                fr: "Hors période concernée (avant janvier 2024).",
+                it: "Al di fuori del periodo interessato (prima di gennaio 2024)."
+              }
+            };
+          }
+          const relevantDiv = ["air_force", "armasuisse", "cyber_cmd"].includes(ctx.division);
+          const isProc = ctx.roles.includes("procurement") || ctx.status === "contractor";
+          if (relevantDiv && isProc) {
+            return {
+              level: "high",
+              pii: 10,
+              func: 22,
+              reason: {
+                en: "Strong overlap: Swiss Air Force / armasuisse procurement & communications vendor correspondence appeared in the leak.",
+                de: "Starke Überschneidung: Verträge und Korrespondenzen der Luftwaffe / armasuisse waren Teil des Leaks.",
+                fr: "Fort recoupement : des contrats et correspondances des Forces aériennes / d'armasuisse figuraient dans la fuite.",
+                it: "Forte sovrapposizione: contratti e corrispondenza delle Forze aeree / di armasuisse erano presenti nella fuga di dati."
+              }
+            };
+          }
+          if (relevantDiv || isProc) {
+            return {
+              level: "possible",
+              pii: 5,
+              func: 11,
+              reason: {
+                en: "Possible business-contact overlap via Swiss Air Force, armasuisse, or external procurement correspondence.",
+                de: "Mögliche geschäftliche Kontaktdaten-Überschneidung über Luftwaffe, armasuisse oder Beschaffung.",
+                fr: "Recoupement possible de coordonnées professionnelles via les Forces aériennes, armasuisse ou les achats externes.",
+                it: "Possibile sovrapposizione di contatti professionali tramite Forze aeree, armasuisse o acquisti esterni."
+              }
+            };
+          }
+          return {
+            level: "none", pii: 0, func: 0,
+            reason: {
+              en: "Limited to Air Force / armasuisse / RUAG communications supply chain.",
+              de: "Beschränkt auf Luftwaffe / armasuisse / RUAG Lieferkette.",
+              fr: "Limité à la chaîne d'approvisionnement Forces aériennes / armasuisse / RUAG.",
+              it: "Limitato alla catena di fornitura Forze aeree / armasuisse / RUAG."
+            }
+          };
+        }
+      },
+      {
+        id: "concevis_2023",
+        year: {
+          en: "2023 (Nov)",
+          de: "2023 (Nov.)",
+          fr: "2023 (nov.)",
+          it: "2023 (nov.)"
+        },
+        actor: {
+          en: "Ransomware",
+          de: "Ransomware",
+          fr: "Rançongiciel",
+          it: "Ransomware"
+        },
+        name: {
+          en: "Concevis AG Software Vendor Attack",
+          de: "Ransomware-Angriff auf Softwarefirma Concevis AG",
+          fr: "Cyberattaque contre le prestataire logiciel Concevis AG",
+          it: "Attacco ransomware al fornitore software Concevis AG"
+        },
+        dataTypes: {
+          en: ["Legacy Operational Data", "Administrative Contact Metadata"],
+          de: ["Ältere operative Daten", "Administrative Kontakt-Metadaten"],
+          fr: ["Anciennes données opérationnelles", "Métadonnées administratives"],
+          it: ["Vecchi dati operativi", "Metadati di contatto amministrativi"]
+        },
+        summary: {
+          en: "Basel-based IT vendor serving several federal offices (including VBS, ESTV, BFS) and cantons suffered data exfiltration; authorities noted primarily older operational datasets were affected.",
+          de: "Basler Software-Dienstleister für Bundesstellen (inkl. VBS, ESTV, BFS) und Kantone wurde gehackt; betroffen waren laut Behörden primär ältere operative Daten.",
+          fr: "Prestataire informatique bâlois travaillant pour plusieurs offices fédéraux (dont DDPS, AFC, OFS) et cantons victime d'une exfiltration touchant surtout d'anciennes données opérationnelles.",
+          it: "Fornitore IT basilese al servizio di diversi uffici federali (tra cui DDPS, AFC, UST) e cantoni colpito da esfiltrazione riguardante principalmente vecchi dati operativi."
+        },
+        evaluate(ctx) {
+          const inEra = ctx.periods.includes("2023_2024") || ctx.periods.includes("2020_2022") || ctx.periods.includes("pre_2020");
+          if (!inEra || ctx.status === "militia") {
+            return {
+              level: "none", pii: 0, func: 0,
+              reason: {
+                en: "Affects legacy federal/cantonal IT projects prior to Nov 2023.",
+                de: "Betrifft ältere IT-Projekte von Bund/Kantonen vor Nov. 2023.",
+                fr: "Concerne d'anciens projets informatiques fédéraux/cantonaux antérieurs à nov. 2023.",
+                it: "Riguarda vecchi progetti IT federali/cantonali precedenti a nov. 2023."
+              }
+            };
+          }
+          if (ctx.roles.includes("procurement") || ["gs_vbs", "cyber_cmd", "other_fed"].includes(ctx.division)) {
+            return {
+              level: "possible",
+              pii: 6,
+              func: 9,
+              reason: {
+                en: "Possible indirect overlap if your unit interacted with Concevis-supported legacy applications.",
+                de: "Mögliche indirekte Überschneidung bei Nutzung älterer Concevis-gestützter Fachanwendungen.",
+                fr: "Recoupement indirect possible si votre unité utilisait d'anciennes applications gérées par Concevis.",
+                it: "Possibile sovrapposizione indiretta se la sua unità utilizzava vecchie applicazioni supportate da Concevis."
+              }
+            };
+          }
+          return {
+            level: "indirect",
+            pii: 3,
+            func: 4,
+            reason: {
+              en: "Low contextual exposure: VBS was among Concevis clients, though impact centered on specific legacy datasets.",
+              de: "Geringe kontextuelle Exposition: VBS zählte zu den Kunden, betroffen waren jedoch spezifische Altbestände.",
+              fr: "Exposition contextuelle faible : le DDPS figurait parmi les clients de Concevis, mais l'impact concernait des ensembles de données anciens spécifiques.",
+              it: "Bassa esposizione contestuale: il DDPS era tra i clienti di Concevis, ma l'impatto riguardava specifici archivi datati."
+            }
+          };
+        }
+      },
+      {
+        id: "army_lms_2021",
+        year: {
+          en: "2021 (Early)",
+          de: "2021 (Anfang)",
+          fr: "2021 (début)",
+          it: "2021 (inizio)"
+        },
+        actor: {
+          en: "Security flaw / Exposure",
+          de: "Sicherheitslücke / Datenpanne",
+          fr: "Faille de sécurité / Exposition",
+          it: "Falla di sicurezza / Esposizione"
+        },
+        name: {
+          en: "Swiss Armed Forces E-Learning Platform (LMS) Flaw",
+          de: "Sicherheitslücke Lernplattform der Schweizer Armee (LMS)",
+          fr: "Faille de la plateforme d'apprentissage de l'Armée suisse (LMS)",
+          it: "Falla della piattaforma di e-learning dell'Esercito svizzero (LMS)"
+        },
+        dataTypes: {
+          en: ["User Accounts", "Military Service Data", "Unit/Structure Details"],
+          de: ["Benutzerkonten", "Militärische Dienstdaten", "Armeestruktur-Infos"],
+          fr: ["Comptes utilisateurs", "Données de service militaire", "Structures d'unités"],
+          it: ["Account utente", "Dati di servizio militare", "Dettagli su unità/strutture"]
+        },
+        summary: {
+          en: "A vulnerability in the Swiss Army's LMS potentially exposed hundreds of thousands of militia and professional military user accounts and service details before patching.",
+          de: "Eine Sicherheitslücke im LMS der Schweizer Armee machte potenziell Hunderttausende Benutzerkonten und Dienstdaten einsehbar.",
+          fr: "Une vulnérabilité sur la plateforme LMS de l'Armée suisse a potentiellement exposé des centaines de milliers de comptes d'utilisateurs (milice et professionnels) et des données de service.",
+          it: "Una vulnerabilità nella piattaforma LMS dell'Esercito svizzero ha potenzialmente esposto centinaia di migliaia di account di militi e professionisti e dati di servizio prima della correzione."
+        },
+        evaluate(ctx) {
+          const inEra = ctx.periods.includes("2020_2022") || ctx.periods.includes("pre_2020");
+          const usedLms = ctx.roles.includes("lms") || ctx.status === "militia" || ["vtg_general", "air_force", "mp_special", "cyber_cmd"].includes(ctx.division);
+          if (!inEra || !usedLms) {
+            return {
+              level: "none", pii: 0, func: 0,
+              reason: {
+                en: "Primarily affected LMS accounts active around 2021.",
+                de: "Betraf primär LMS-Konten rund um 2021.",
+                fr: "A concerné principalement les comptes LMS actifs vers 2021.",
+                it: "Ha riguardato principalmente gli account LMS attivi intorno al 2021."
+              }
+            };
+          }
+          return {
+            level: ctx.roles.includes("lms") ? "high" : "possible",
+            pii: ctx.roles.includes("lms") ? 14 : 8,
+            func: ctx.roles.includes("lms") ? 14 : 8,
+            reason: {
+              en: "Account & service-structure exposure window in 2021 for Swiss Armed Forces / LMS users.",
+              de: "Expositionsfenster 2021 für Konten und Dienstdaten von Armee-/LMS-Nutzenden.",
+              fr: "Fenêtre d'exposition en 2021 pour les comptes et données de service des utilisateurs de l'Armée / LMS.",
+              it: "Finestra di esposizione nel 2021 per account e dati di servizio degli utenti dell'Esercito / LMS."
+            }
+          };
+        }
+      },
+      {
+        id: "ruag_llc_2025",
+        year: {
+          en: "2025–2026",
+          de: "2025–2026",
+          fr: "2025–2026",
+          it: "2025–2026"
+        },
+        actor: {
+          en: "Akira ransomware",
+          de: "Akira-Ransomware",
+          fr: "Rançongiciel Akira",
+          it: "Ransomware Akira"
+        },
+        name: {
+          en: "RUAG LLC (US Subsidiary of RUAG MRO) Ransomware",
+          de: "Ransomware-Angriff auf RUAG LLC (US-Tochter RUAG MRO)",
+          fr: "Rançongiciel contre RUAG LLC (filiale US de RUAG MRO)",
+          it: "Ransomware contro RUAG LLC (filiale USA di RUAG MRO)"
+        },
+        dataTypes: {
+          en: ["Defense Contracts", "Subsidiary Operational Files"],
+          de: ["Rüstungsverträge", "Tochtergesellschafts-Dokumente"],
+          fr: ["Contrats de défense", "Dossiers opérationnels de la filiale"],
+          it: ["Contratti di difesa", "Documenti operativi della filiale"]
+        },
+        summary: {
+          en: "Exfiltration of contracts and defense files from the US subsidiary of state-owned RUAG MRO (ransom reportedly paid to limit publication; VBS review concluded Aug 2026).",
+          de: "Datenabfluss bei der US-Tochter der bundeseigenen RUAG MRO (Lösegeldzahlung zur Begrenzung der Publikation; VBS-Untersuchung Aug. 2026).",
+          fr: "Exfiltration de contrats et dossiers de défense de la filiale américaine de RUAG MRO, propriété de la Confédération (rançon versée selon les médias ; examen du DDPS clos en août 2026).",
+          it: "Esfiltrazione di contratti e documenti di difesa dalla filiale statunitense di RUAG MRO, di proprietà della Confederazione (riscatto pagato per limitare la pubblicazione; verifica DDPS conclusa nell'ago. 2026)."
+        },
+        evaluate(ctx) {
+          const inEra = ctx.periods.includes("2025_2026");
+          const relevant = ctx.status === "contractor" || ctx.roles.includes("procurement") || ["armasuisse", "air_force"].includes(ctx.division);
+          if (!inEra || !relevant) {
+            return {
+              level: "none", pii: 0, func: 0,
+              reason: {
+                en: "Scoped to RUAG US subsidiary & defense procurement ecosystem.",
+                de: "Begrenzt auf RUAG-US-Tochter und Rüstungsbeschaffung.",
+                fr: "Limité à la filiale américaine de RUAG et à l'écosystème d'acquisition d'armement.",
+                it: "Limitato alla filiale USA di RUAG e all'ecosistema di acquisizione degli armamenti."
+              }
+            };
+          }
+          return {
+            level: "indirect",
+            pii: 3,
+            func: 8,
+            reason: {
+              en: "Indirect supply-chain relevance if involved in RUAG MRO / international defense contracting.",
+              de: "Indirekte Lieferketten-Relevanz bei Berührungspunkten mit RUAG MRO / internationalen Verträgen.",
+              fr: "Pertinence indirecte via la chaîne d'approvisionnement en cas de liens avec RUAG MRO / contrats internationaux.",
+              it: "Rilevanza indiretta nella catena di fornitura in caso di rapporti con RUAG MRO / contratti internazionali."
+            }
+          };
+        }
+      },
+      {
+        id: "ruag_apt_2016",
+        year: {
+          en: "2016 (Disclosed)",
+          de: "2016 (Bekannt)",
+          fr: "2016 (révélé)",
+          it: "2016 (divulgato)"
+        },
+        actor: {
+          en: "Turla APT (State Espionage)",
+          de: "Turla APT (Staatsspionage)",
+          fr: "APT Turla (espionnage étatique)",
+          it: "APT Turla (spionaggio statale)"
+        },
+        name: {
+          en: "RUAG Cyber-Espionage Intrusion",
+          de: "Cyber-Spionageangriff auf die RUAG",
+          fr: "Cyberespionnage contre RUAG",
+          it: "Intrusione di cyberspionaggio contro RUAG"
+        },
+        dataTypes: {
+          en: ["Internal Directories", "Project Documents", "Defense Ecosystem Data"],
+          de: ["Interne Verzeichnisse", "Projektdokumente", "Rüstungsumfeld-Daten"],
+          fr: ["Annuaires internes", "Documents de projets", "Données du secteur défense"],
+          it: ["Elenchi interni", "Documenti di progetto", "Dati del settore difesa"]
+        },
+        summary: {
+          en: "Long-term espionage exfiltration from RUAG while IT interfaces with VBS/Swiss Army were tightly linked. Not a public darknet leak, but held by foreign intelligence.",
+          de: "Langfristige Spionage-Exfiltration bei der RUAG zu Zeiten eng verflochtener IT-Schnittstellen mit dem VBS/der Armee. Kein öffentlicher Dump, aber bei ausländischem Nachrichtendienst.",
+          fr: "Exfiltration de longue durée chez RUAG à une période où les interfaces informatiques avec le DDPS et l'Armée étaient étroitement liées. Pas de fuite publique, mais données détenues par un service étranger.",
+          it: "Esfiltrazione prolungata di spionaggio presso RUAG quando le interfacce IT con il DDPS e l'Esercito erano strettamente interconnesse. Nessun dump pubblico, ma dati in mano a intelligence estera."
+        },
+        evaluate(ctx) {
+          if (!ctx.periods.includes("pre_2020")) {
+            return {
+              level: "none", pii: 0, func: 0,
+              reason: {
+                en: "Occurred prior to 2016.",
+                de: "Ereignete sich vor 2016.",
+                fr: "S'est produit avant 2016.",
+                it: "Avvenuto prima del 2016."
+              }
+            };
+          }
+          const relevant = ["armasuisse", "air_force", "vtg_general", "cyber_cmd", "ndb"].includes(ctx.division) || ctx.status === "contractor";
+          if (!relevant) {
+            return {
+              level: "none", pii: 0, func: 0,
+              reason: {
+                en: "Centered on RUAG and interconnected defense IT/procurement.",
+                de: "Fokussiert auf RUAG und verknüpfte Verteidigungs-IT.",
+                fr: "Centré sur RUAG et les systèmes informatiques/d'armement interconnectés.",
+                it: "Focalizzato su RUAG e sui sistemi IT/di armamento interconnessi."
+              }
+            };
+          }
+          return {
+            level: "possible",
+            pii: 6,
+            func: 12,
+            reason: {
+              en: "Historical state-espionage risk for defense/procurement personnel active before 2020.",
+              de: "Historisches Spionagerisiko für vor 2020 tätiges Verteidigungs-/Beschaffungspersonal.",
+              fr: "Risque historique d'espionnage étatique pour le personnel de défense/d'acquisition actif avant 2020.",
+              it: "Rischio storico di spionaggio statale per il personale di difesa/acquisizione attivo prima del 2020."
+            }
+          };
+        }
+      },
+      {
+        id: "third_party_combos",
+        year: {
+          en: "Ongoing",
+          de: "Laufend",
+          fr: "En continu",
+          it: "Continuo"
+        },
+        actor: {
+          en: "Commercial Breaches & Combo Lists",
+          de: "Kommerzielle Leaks & Combo-Listen",
+          fr: "Fuites commerciales & listes combo",
+          it: "Violazioni commerciali & combo list"
+        },
+        name: {
+          en: "Third-Party Commercial Breaches (admin.ch / vbs.admin.ch Emails)",
+          de: "Kommerzielle Drittanbieter-Datenlecks (admin.ch / vbs.admin.ch)",
+          fr: "Fuites de tiers commerciaux (e-mails admin.ch / vbs.admin.ch)",
+          it: "Violazioni commerciali di terze parti (e-mail admin.ch / vbs.admin.ch)"
+        },
+        dataTypes: {
+          en: ["Work Email", "Reused Passwords", "Profile/Role Correlation"],
+          de: ["Geschäfts-E-Mail", "Wiederverwendete Passwörter", "Profil-Korrelation"],
+          fr: ["E-mail professionnel", "Mots de passe réutilisés", "Corrélation de profil"],
+          it: ["E-mail di lavoro", "Password riutilizzate", "Correlazione profilo/ruolo"]
+        },
+        summary: {
+          en: "External commercial leaks (LinkedIn, hospitality, forums, SaaS) frequently expose official Swiss government emails reused outside federal networks.",
+          de: "Externe Datenlecks (Plattformen, Hotels, Foren, SaaS) legen regelmässig offizielle Bundes-E-Mail-Adressen offen, die extern verwendet wurden.",
+          fr: "Les fuites commerciales externes (plateformes, hôtels, forums, SaaS) exposent fréquemment des adresses e-mail officielles de la Confédération réutilisées hors réseau fédéral.",
+          it: "Le fughe di dati commerciali esterne (piattaforme, hotel, forum, SaaS) espongono frequentemente indirizzi e-mail ufficiali della Confederazione riutilizzati su servizi esterni."
+        },
+        evaluate(ctx) {
+          if (ctx.emailReuse === "frequent" || ctx.hibp === "major") {
+            return {
+              level: "high",
+              pii: 24,
+              func: ctx.osint === "high" ? 16 : 8,
+              reason: {
+                en: "Frequent external work-email use or multiple confirmed HIBP/iBarry hits strongly raises credential-stuffing and spear-phishing risk.",
+                de: "Häufige externe Nutzung der Dienst-E-Mail oder mehrere bestätigte Treffer erhöhen Phishing- und Kontoübernahme-Risiken deutlich.",
+                fr: "L'utilisation externe fréquente de l'e-mail professionnel ou plusieurs résultats confirmés sur HIBP/iBarry augmentent fortement le risque de hameçonnage ciblé et de réutilisation d'identifiants.",
+                it: "L'uso esterno frequente dell'e-mail di lavoro o diversi riscontri confermati su HIBP/iBarry aumentano notevolmente il rischio di spear-phishing e compromissione degli account."
+              }
+            };
+          }
+          if (ctx.emailReuse === "some" || ctx.hibp === "minor") {
+            return {
+              level: "possible",
+              pii: 12,
+              func: 5,
+              reason: {
+                en: "Occasional external registrations with a work email commonly surface in commercial breach compilations.",
+                de: "Gelegentliche externe Registrierungen mit der Dienst-E-Mail tauchen häufig in kommerziellen Datenlecks auf.",
+                fr: "Les inscriptions occasionnelles sur des services externes avec un e-mail professionnel réapparaissent souvent dans des compilations de fuites.",
+                it: "Le registrazioni occasionali su servizi esterni con l'e-mail di lavoro compaiono spesso nelle raccolte di violazioni commerciali."
+              }
+            };
+          }
+          return {
+            level: "none", pii: 0, func: 0,
+            reason: {
+              en: "Low risk because work email is not reused externally and no hits reported.",
+              de: "Geringes Risiko dank strikter Trennung von Dienst-E-Mail und externen Diensten.",
+              fr: "Risque faible grâce à la séparation stricte entre l'e-mail professionnel et les services externes.",
+              it: "Rischio basso grazie alla stretta separazione tra l'e-mail di lavoro e i servizi esterni."
+            }
+          };
+        }
+      },
+      {
+        id: "infostealer_logs",
+        year: {
+          en: "Ongoing",
+          de: "Laufend",
+          fr: "En continu",
+          it: "Continuo"
+        },
+        actor: {
+          en: "Infostealer Malware (RedLine, Lumma, etc.)",
+          de: "Infostealer-Malware (RedLine, Lumma usw.)",
+          fr: "Maliciels Infostealer (RedLine, Lumma, etc.)",
+          it: "Malware Infostealer (RedLine, Lumma, ecc.)"
+        },
+        name: {
+          en: "Infostealer Credential & Session Logs",
+          de: "Infostealer-Malware (Passwort- & Session-Logs)",
+          fr: "Journaux d'identifiants et de sessions Infostealer",
+          it: "Log di credenziali e sessioni Infostealer"
+        },
+        dataTypes: {
+          en: ["Browser Passwords", "Session Cookies", "Portal URLs"],
+          de: ["Browser-Passwörter", "Session-Cookies", "Portal-URLs"],
+          fr: ["Mots de passe du navigateur", "Cookies de session", "URL de portails"],
+          it: ["Password del browser", "Cookie di sessione", "URL dei portali"]
+        },
+        summary: {
+          en: "Malware on infected personal/unmanaged devices harvests saved credentials and cookies tied to .admin.ch or personal accounts.",
+          de: "Schadsoftware auf privaten/unverwalteten Geräten stiehlt gespeicherte Passwörter und Cookies inkl. zugehöriger Portal-URLs.",
+          fr: "Des logiciels malveillants sur des appareils privés ou non gérés collectent les mots de passe enregistrés et les cookies liés aux portails .admin.ch ou privés.",
+          it: "Malware su dispositivi personali o non gestiti raccolgono password salvate e cookie legati ai portali .admin.ch o ad account privati."
+        },
+        evaluate(ctx) {
+          if (ctx.hygiene === "risky" || ctx.hibp === "major") {
+            return {
+              level: "high",
+              pii: 20,
+              func: 14,
+              reason: {
+                en: "Accessing portals from unmanaged personal devices or reusing passwords creates high exposure to infostealer logs.",
+                de: "Zugriffe über unverwaltete Privatgeräte oder Passwort-Wiederverwendung bergen ein hohes Infostealer-Risiko.",
+                fr: "L'accès aux portails depuis des appareils personnels non gérés ou la réutilisation de mots de passe crée une forte exposition aux infostealers.",
+                it: "L'accesso ai portali da dispositivi personali non gestiti o il riutilizzo delle password comporta un'elevata esposizione ai log infostealer."
+              }
+            };
+          }
+          if (ctx.hygiene === "mixed") {
+            return {
+              level: "possible",
+              pii: 9,
+              func: 6,
+              reason: {
+                en: "Mixed device/credential hygiene creates moderate risk if a personal device is compromised.",
+                de: "Gemischte Geräte-/Passworthygiene erzeugt ein moderates Risiko bei Kompromittierung eines Privatgeräts.",
+                fr: "Une hygiène mixte des appareils et mots de passe entraîne un risque modéré en cas de compromission d'un appareil personnel.",
+                it: "Un'igiene mista di dispositivi e password comporta un rischio moderato in caso di compromissione di un dispositivo personale."
+              }
+            };
+          }
+          return {
+            level: "none", pii: 0, func: 0,
+            reason: {
+              en: "Mitigated by strict managed-device and MFA hygiene.",
+              de: "Durch strikte Nutzung verwalteter Geräte und MFA weitgehend reduziert.",
+              fr: "Atténué par l'utilisation stricte d'appareils gérés et de l'authentification multifacteur (MFA).",
+              it: "Mitigato dall'uso rigoroso di dispositivi gestiti e dall'autenticazione a più fattori (MFA)."
+            }
+          };
+        }
+      }
+    ];
+
+    /* =========================================================================
+       TRANSLATIONS (EN / DE / FR / IT)
+       ========================================================================= */
+    const I18N = {
+      en: {
+        privacyBanner: "100% Offline & Client-Side — Zero network calls, zero tracking, no PII collected.",
+        title: "VBS Exposure Risk Barometer",
+        subtitle: "Anonymous self-assessment of personal & division exposure across publicly known Swiss federal incidents",
+        resetBtn: "Reset",
+        printBtn: "Print / Save PDF",
+        sec1Title: "1. Organization, Division & Function",
+        sec1Sub: "Select broad categories only — never enter names, unit numbers, or classified info.",
+        lblStatus: "Employment / Pension Relationship",
+        optFedCurrent: "Current Federal Employee (Publica-insured)",
+        optFedFormer: "Former Federal Employee (Publica-insured)",
+        optMilitia: "Swiss Armed Forces Militia / Conscript only (non-federal staff)",
+        optContractor: "External Contractor / Defense Supplier (e.g., RUAG / IT partner)",
+        lblDivision: "Primary VBS Office / Organizational Unit",
+        divGsVbs: "General Secretariat (GS-VBS)",
+        divVtg: "Swiss Armed Forces — General / Ground / Logistics (VTG)",
+        divAir: "Swiss Air Force (Luftwaffe)",
+        divMp: "Military Police / Special Forces / Counter-Espionage (MP / KSK / Mil Sich)",
+        divNdb: "Federal Intelligence Service (NDB / FIS)",
+        divArmasuisse: "Federal Office for Defence Procurement (armasuisse)",
+        divCyber: "Cyber Command / ICT (Kommando Cyber / ex-FUB)",
+        divBabs: "Federal Office for Civil Protection (BABS)",
+        divBaspo: "Federal Office of Sport (BASPO)",
+        divOther: "Other Swiss Federal Department (Non-VBS admin.ch)",
+        lblPeriods: "Active Employment / Service Periods",
+        perRecent: "Current / recent",
+        perLms: "LMS era",
+        perPre2020: "Before 2020",
+        perArchive: "Historical / RUAG",
+        lblRoles: "Role & Platform Touchpoints (select all that apply)",
+        roleSens: "Security-cleared / Covert / High-Sensitivity Function",
+        roleSensSub: "Intelligence, special operations, senior leadership, or PSP-cleared roles",
+        roleProc: "Procurement / External Defense Vendor Contact",
+        roleProcSub: "Regular contracts or correspondence with external suppliers (RUAG, Ultra, IT vendors)",
+        roleSp: "Used BIT / Federal SharePoint Workspaces",
+        roleSpSub: "Collaboration portals hosted by BIT (affected in Jul–Aug 2026)",
+        roleLms: "Used Swiss Armed Forces E-Learning (LMS)",
+        roleLmsSub: "Account active on LMS around 2021",
+        sec2Title: "2. Personal Digital Footprint & Hygiene",
+        sec2Sub: "Estimates secondary exposure via commercial leaks, OSINT correlation, and infostealers.",
+        lblEmailReuse: "Official Work Email Reuse on External Websites",
+        emailNone: "Never — strictly internal / official government use only",
+        emailSome: "Occasionally — conferences, hotels, professional newsletters",
+        emailFreq: "Frequently — commercial services, forums, or LinkedIn",
+        lblOsint: "Public OSINT Visibility (LinkedIn, Directories, Social Media)",
+        osintLow: "Low — VBS employer and function are not publicly listed",
+        osintMed: "Moderate — VBS / Federal Administration listed with generic title",
+        osintHigh: "High — Specific division, unit, or defense projects publicly visible",
+        lblHygiene: "Device & Credential Hygiene",
+        hygStrict: "Strict — Managed work devices only, unique passwords & MFA everywhere",
+        hygMixed: "Mixed — Occasional personal device access or minor password reuse",
+        hygRisky: "At-Risk — Frequent unmanaged device logins or reused passwords",
+        lblHibp: "External Self-Check Result (iBarry / Have I Been Pwned)",
+        hibpUnchecked: "Not checked yet (check externally — never enter your email here)",
+        hibpClean: "Checked externally — 0 breach hits found",
+        hibpMinor: "Checked externally — 1–2 commercial breach hits found",
+        hibpMajor: "Checked externally — 3+ hits or password / infostealer hit found",
+        resTitle: "Exposure Risk Barometer",
+        resSub: "Live risk estimate combining known incident overlap with personal & functional sensitivity.",
+        meterPersonal: "Personal Data (PII) Exposure",
+        meterPersonalDesc: "Likelihood that personal records (AHV, salary, address, email, credentials) appear in breaches.",
+        meterFunction: "Function & Division Exposure Impact",
+        meterFunctionDesc: "Combined overlap with division-specific leaks and operational sensitivity of role linkage.",
+        matrixY: "Function Risk",
+        matrixX: "Personal PII Exposure →",
+        incTitle: "Potentially Relevant Public Incidents",
+        showAll: "Show non-matching catalog entries",
+        incSub: "Based strictly on publicly reported Swiss government and vendor breaches (no leaked data is accessed).",
+        actTitle: "Tailored Defensive Checklist",
+        actSub: "Concrete steps prioritized by your risk profile. Checkboxes stay in memory only and reset on reload.",
+        auditTitle: "Transparency: Scoring Formula & Embedded Incident Catalog (JSON)",
+        auditDesc: "You can audit or update this tool by editing the INCIDENTS array directly inside this single HTML file. No external files or servers are required.",
+        footerNote: "Disclaimer: This barometer provides an indicative self-assessment based on publicly disclosed cybersecurity incidents up to late 2026. It does not query leaked databases and cannot confirm individual compromise. For official guidance or suspected compromise, contact your VBS Information Security Officer (ISBO) or the National Cyber Security Centre (BACS / NCSC).",
+        assessmentLabel: "Assessment:",
+        tiers: { low: "Low", moderate: "Moderate", elevated: "Elevated", critical: "Critical" },
+        matchLabels: { high: "High Likelihood", possible: "Possible", indirect: "Indirect / Low", none: "No Match" },
+        prio: { now: "Immediate", soon: "Short-Term", ongoing: "Ongoing OPSEC" },
+        matrixLegendTpl: (pTier, fTier) => `Your profile sits at <strong>${pTier}</strong> Personal PII Exposure × <strong>${fTier}</strong> Function/Division Risk. Higher function risk amplifies the impact of any exposed PII (targeted spear-phishing, social engineering, or hostile intelligence correlation).`,
+        noIncidents: "No major cataloged incidents directly match your selected profile. Maintain standard credential and OSINT hygiene."
+      },
+      de: {
+        privacyBanner: "100 % Offline & Client-seitig — Keine Netzwerkverbindungen, kein Tracking, keine Personendaten.",
+        title: "VBS Expositions-Risikobarometer",
+        subtitle: "Anonyme Selbsteinschätzung zur persönlichen und bereichsbezogenen Exposition durch öffentlich bekannte Vorfälle",
+        resetBtn: "Zurücksetzen",
+        printBtn: "Drucken / PDF speichern",
+        sec1Title: "1. Organisation, Bereich & Funktion",
+        sec1Sub: "Nur grobe Kategorien wählen — niemals Namen, Einheitsnummern oder klassifizierte Infos eingeben.",
+        lblStatus: "Anstellungs- / Pensionskassenverhältnis",
+        optFedCurrent: "Aktuelle/r Bundesangestellte/r (Publica-versichert)",
+        optFedFormer: "Ehemalige/r Bundesangestellte/r (Publica-versichert)",
+        optMilitia: "Nur Milizarmee / Dienstpflichtige/r (kein Bundespersonal)",
+        optContractor: "Externe/r Auftragnehmer/in / Rüstungspartner (z. B. RUAG / IT-Lieferant)",
+        lblDivision: "Primäre VBS-Verwaltungseinheit / Bereich",
+        divGsVbs: "Generalsekretariat (GS-VBS)",
+        divVtg: "Schweizer Armee — Allgemein / Heer / Logistik (VTG)",
+        divAir: "Schweizer Luftwaffe",
+        divMp: "Militärpolizei / Spezialkräfte / Spionageabwehr (MP / KSK / Mil Sich)",
+        divNdb: "Nachrichtendienst des Bundes (NDB)",
+        divArmasuisse: "Bundesamt für Rüstung (armasuisse)",
+        divCyber: "Kommando Cyber / IKT (ehem. FUB)",
+        divBabs: "Bundesamt für Bevölkerungsschutz (BABS)",
+        divBaspo: "Bundesamt für Sport (BASPO)",
+        divOther: "Anderes Bundesdepartement (Nicht-VBS admin.ch)",
+        lblPeriods: "Aktive Anstellungs- / Dienstzeiträume",
+        perRecent: "Aktuell / kürzlich",
+        perLms: "LMS-Phase",
+        perPre2020: "Vor 2020",
+        perArchive: "Historisch / RUAG",
+        lblRoles: "Funktions- & Plattform-Berührungspunkte (Mehrfachwahl)",
+        roleSens: "Sicherheitsgeprüfte / Verdeckte / Hochsensible Funktion",
+        roleSensSub: "Nachrichtendienst, Spezialkräfte, Kader oder PSP-geprüfte Funktionen",
+        roleProc: "Beschaffung / Externer Lieferantenkontakt",
+        roleProcSub: "Verträge oder Korrespondenz mit externen Zulieferern (RUAG, Ultra, IT-Firmen)",
+        roleSp: "Nutzung von BIT- / Bundes-SharePoint-Workspaces",
+        roleSpSub: "Kollaborationsplattformen des BIT (Vorfall Jul.–Aug. 2026)",
+        roleLms: "Nutzung Lernplattform der Schweizer Armee (LMS)",
+        roleLmsSub: "Aktives Konto auf der LMS-Plattform um 2021",
+        sec2Title: "2. Persönlicher digitaler Fussabdruck & Hygiene",
+        sec2Sub: "Schätzt sekundäre Exposition über kommerzielle Leaks, OSINT-Verknüpfung und Infostealer.",
+        lblEmailReuse: "Nutzung der Dienst-E-Mail auf externen Webseiten",
+        emailNone: "Nie — strikt nur für interne / dienstliche Kommunikation",
+        emailSome: "Gelegentlich — Konferenzen, Hotels, Fach-Newsletter",
+        emailFreq: "Häufig — kommerzielle Dienste, Foren oder LinkedIn",
+        lblOsint: "Öffentliche OSINT-Sichtbarkeit (LinkedIn, Verzeichnisse, Social Media)",
+        osintLow: "Gering — VBS als Arbeitgeber und Funktion nicht öffentlich genannt",
+        osintMed: "Mittel — VBS / Bundesverwaltung mit allgemeinem Titel sichtbar",
+        osintHigh: "Hoch — Konkreter Bereich, Einheit oder Rüstungsprojekte öffentlich sichtbar",
+        lblHygiene: "Geräte- & Passworthygiene",
+        hygStrict: "Strikt — Nur verwaltete Dienstgeräte, einzigartige Passwörter & MFA",
+        hygMixed: "Gemischt — Gelegentlicher Zugriff über Privatgeräte oder leichte Passwort-Wiederverwendung",
+        hygRisky: "Erhöht — Häufige Logins von unverwalteten Geräten oder mehrfach genutzte Passwörter",
+        lblHibp: "Externer Selbstcheck (iBarry / Have I Been Pwned)",
+        hibpUnchecked: "Noch nicht geprüft (extern prüfen — E-Mail niemals hier eingeben)",
+        hibpClean: "Extern geprüft — 0 Treffer in Datenlecks",
+        hibpMinor: "Extern geprüft — 1–2 kommerzielle Datenleck-Treffer",
+        hibpMajor: "Extern geprüft — 3+ Treffer oder Passwort-/Infostealer-Treffer",
+        resTitle: "Expositions-Risikobarometer",
+        resSub: "Live-Risikoeinschätzung aus bekannten Vorfalls-Überschneidungen sowie persönlicher & funktionaler Sensitivität.",
+        meterPersonal: "Exposition persönlicher Daten (PII)",
+        meterPersonalDesc: "Wahrscheinlichkeit, dass Personendaten (AHV, Lohn, Adresse, E-Mail, Zugangsdaten) in Leaks vorkommen.",
+        meterFunction: "Funktions- & Bereichsrisiko (Auswirkung)",
+        meterFunctionDesc: "Kombination aus bereichsspezifischen Vorfällen und operativer Sensitivität der Funktionszuordnung.",
+        matrixY: "Funktionsrisiko",
+        matrixX: "Persönliche PII-Exposition →",
+        incTitle: "Potenziell relevante öffentliche Vorfälle",
+        showAll: "Auch nicht zutreffende Einträge anzeigen",
+        incSub: "Ausschliesslich basierend auf öffentlich bekannten Vorfällen bei Bund & Lieferanten (kein Zugriff auf geleakte Daten).",
+        actTitle: "Massgeschneiderte Schutz-Checkliste",
+        actSub: "Konkrete Schritte priorisiert nach Ihrem Profil. Häkchen bleiben nur im Arbeitsspeicher.",
+        auditTitle: "Transparenz: Bewertungslogik & eingebetteter Vorfallskatalog (JSON)",
+        auditDesc: "Sie können das Tool prüfen oder erweitern, indem Sie das INCIDENTS-Array direkt in dieser einzelnen HTML-Datei anpassen.",
+        footerNote: "Hinweis: Dieses Barometer liefert eine unverbindliche Selbsteinschätzung auf Basis öffentlich bekannter Vorfälle bis Ende 2026. Es fragt keine geleakten Datenbanken ab und kann keine individuelle Betroffenheit beweisen. Bei Verdacht auf Kompromittierung wenden Sie sich an den VBS-Informationssicherheitsbeauftragten (ISBO) oder das Bundesamt für Cybersicherheit (BACS).",
+        assessmentLabel: "Einordnung:",
+        tiers: { low: "Gering", moderate: "Moderat", elevated: "Erhöht", critical: "Kritisch" },
+        matchLabels: { high: "Hohe Wahrsch.", possible: "Möglich", indirect: "Indirekt / Gering", none: "Kein Treffer" },
+        prio: { now: "Sofort", soon: "Kurzfristig", ongoing: "Laufende OPSEC" },
+        matrixLegendTpl: (pTier, fTier) => `Ihr Profil liegt bei <strong>${pTier}</strong> (PII-Exposition) × <strong>${fTier}</strong> (Funktions-/Bereichsrisiko). Ein höheres Funktionsrisiko verstärkt die Folgen jedes Datenabflusses (gezieltes Spear-Phishing, Social Engineering oder Nachrichtendienst-Korrelation).`,
+        noIncidents: "Keine der katalogisierten Hauptvorfälle treffen direkt auf Ihr Profil zu. Pflegen Sie weiterhin gute Passwort- und OSINT-Hygiene."
+      },
+      fr: {
+        privacyBanner: "100 % hors ligne et côté client — Zéro appel réseau, zéro suivi, aucune donnée personnelle collectée.",
+        title: "Baromètre de risque d'exposition DDPS",
+        subtitle: "Auto-évaluation anonyme de l'exposition personnelle et par division face aux incidents fédéraux suisses publics",
+        resetBtn: "Réinitialiser",
+        printBtn: "Imprimer / PDF",
+        sec1Title: "1. Organisation, division et fonction",
+        sec1Sub: "Sélectionnez uniquement des catégories générales — ne saisissez jamais de noms, numéros d'unité ou données classifiées.",
+        lblStatus: "Statut d'emploi / Caisse de pensions",
+        optFedCurrent: "Employé fédéral actuel (assuré Publica)",
+        optFedFormer: "Ancien employé fédéral (assuré Publica)",
+        optMilitia: "Milice de l'Armée suisse / astreint uniquement (hors personnel fédéral)",
+        optContractor: "Prestataire externe / fournisseur de défense (ex. RUAG / partenaire IT)",
+        lblDivision: "Office / Unité organisationnelle principale du DDPS",
+        divGsVbs: "Secrétariat général (SG-DDPS)",
+        divVtg: "Armée suisse — Général / Forces terrestres / Logistique (Groupement Défense)",
+        divAir: "Forces aériennes suisses",
+        divMp: "Police militaire / Forces spéciales / Sécurité militaire (PM / CFS / Séc mil)",
+        divNdb: "Service de renseignement de la Confédération (SRC)",
+        divArmasuisse: "Office fédéral de l'armement (armasuisse)",
+        divCyber: "Commandement Cyber / TIC (Cdo Cyber / ex-BAC)",
+        divBabs: "Office fédéral de la protection de la population (OFPP)",
+        divBaspo: "Office fédéral du sport (OFSPO)",
+        divOther: "Autre département fédéral suisse (hors DDPS admin.ch)",
+        lblPeriods: "Périodes d'emploi / de service actives",
+        perRecent: "Actuel / récent",
+        perLms: "Période LMS",
+        perPre2020: "Avant 2020",
+        perArchive: "Historique / RUAG",
+        lblRoles: "Fonctions et plateformes utilisées (choix multiple)",
+        roleSens: "Fonction soumise à habilitation / secrète / très sensible",
+        roleSensSub: "Renseignement, opérations spéciales, direction supérieure ou fonctions avec CSP",
+        roleProc: "Acquisitions / Contacts avec des fournisseurs externes de défense",
+        roleProcSub: "Contrats ou correspondances régulières avec des prestataires externes (RUAG, Ultra, IT)",
+        roleSp: "Utilisation d'espaces SharePoint fédéraux / OFIT",
+        roleSpSub: "Portails collaboratifs hébergés par l'OFIT (incident juil.–août 2026)",
+        roleLms: "Utilisation de la plateforme e-learning de l'Armée suisse (LMS)",
+        roleLmsSub: "Compte actif sur LMS autour de 2021",
+        sec2Title: "2. Empreinte numérique personnelle et hygiène",
+        sec2Sub: "Estime l'exposition secondaire via les fuites commerciales, la corrélation OSINT et les infostealers.",
+        lblEmailReuse: "Réutilisation de l'e-mail professionnel sur des sites externes",
+        emailNone: "Jamais — usage strictement interne / officiel uniquement",
+        emailSome: "Occasionnellement — conférences, hôtels, newsletters spécialisées",
+        emailFreq: "Fréquemment — services commerciaux, forums ou LinkedIn",
+        lblOsint: "Visibilité OSINT publique (LinkedIn, annuaires, réseaux sociaux)",
+        osintLow: "Faible — employeur DDPS et fonction non mentionnés publiquement",
+        osintMed: "Modérée — DDPS / Administration fédérale indiqué avec un titre générique",
+        osintHigh: "Élevée — division, unité précise ou projets de défense visibles publiquement",
+        lblHygiene: "Hygiène des appareils et des identifiants",
+        hygStrict: "Stricte — appareils professionnels gérés uniquement, mots de passe uniques et MFA partout",
+        hygMixed: "Mixte — accès occasionnel sur appareil privé ou légère réutilisation de mots de passe",
+        hygRisky: "À risque — connexions fréquentes depuis des appareils non gérés ou mots de passe réutilisés",
+        lblHibp: "Résultat d'auto-vérification externe (iBarry / Have I Been Pwned)",
+        hibpUnchecked: "Pas encore vérifié (vérifiez en externe — ne saisissez jamais votre e-mail ici)",
+        hibpClean: "Vérifié en externe — 0 fuite détectée",
+        hibpMinor: "Vérifié en externe — 1 à 2 fuites commerciales détectées",
+        hibpMajor: "Vérifié en externe — 3+ fuites ou mot de passe / infostealer détecté",
+        resTitle: "Baromètre de risque d'exposition",
+        resSub: "Estimation en temps réel combinant les incidents connus avec la sensibilité personnelle et fonctionnelle.",
+        meterPersonal: "Exposition des données personnelles (PII)",
+        meterPersonalDesc: "Probabilité que des données personnelles (AVS, salaire, adresse, e-mail, identifiants) figurent dans des fuites.",
+        meterFunction: "Impact lié à la fonction et à la division",
+        meterFunctionDesc: "Recoupement avec les fuites propres à votre unité et sensibilité opérationnelle de votre rôle.",
+        matrixY: "Risque fonction",
+        matrixX: "Exposition PII personnelle →",
+        incTitle: "Incidents publics potentiellement pertinents",
+        showAll: "Afficher aussi les entrées non correspondantes",
+        incSub: "Basé uniquement sur des incidents gouvernementaux et fournisseurs rendus publics (aucun accès aux données volées).",
+        actTitle: "Liste de contrôle défensive personnalisée",
+        actSub: "Actions concrètes classées par priorité selon votre profil. Les cases cochées restent uniquement en mémoire.",
+        auditTitle: "Transparence : formule de calcul et catalogue d'incidents intégré (JSON)",
+        auditDesc: "Vous pouvez auditer ou mettre à jour cet outil en modifiant directement le tableau INCIDENTS dans ce fichier HTML autonome.",
+        footerNote: "Avertissement : ce baromètre fournit une auto-évaluation indicative basée sur les incidents de cybersécurité divulgués publiquement jusqu'à fin 2026. Il n'interroge aucune base de données piratée et ne peut confirmer une compromission individuelle. Pour toute orientation officielle ou suspicion de compromission, contactez votre responsable de la sécurité de l'information (ISBO) au DDPS ou l'Office fédéral de la cybersécurité (OFCS).",
+        assessmentLabel: "Évaluation :",
+        tiers: { low: "Faible", moderate: "Modéré", elevated: "Élevé", critical: "Critique" },
+        matchLabels: { high: "Forte prob.", possible: "Possible", indirect: "Indirect / Faible", none: "Aucun lien" },
+        prio: { now: "Immédiat", soon: "Court terme", ongoing: "OPSEC continu" },
+        matrixLegendTpl: (pTier, fTier) => `Votre profil se situe à <strong>${pTier}</strong> (exposition PII) × <strong>${fTier}</strong> (risque fonction/division). Un risque fonctionnel élevé amplifie l'impact de toute donnée exposée (hameçonnage ciblé, ingénierie sociale ou corrélation par un service étranger).`,
+        noIncidents: "Aucun incident majeur du catalogue ne correspond directement à votre profil. Maintenez une bonne hygiène de mots de passe et d'OSINT."
+      },
+      it: {
+        privacyBanner: "100% offline e lato client — Zero chiamate di rete, zero tracciamento, nessun dato personale raccolto.",
+        title: "Barometro del rischio di esposizione DDPS",
+        subtitle: "Autovalutazione anonima dell'esposizione personale e di divisione rispetto agli incidenti federali svizzeri noti",
+        resetBtn: "Reimposta",
+        printBtn: "Stampa / Salva PDF",
+        sec1Title: "1. Organizzazione, divisione e funzione",
+        sec1Sub: "Seleziona solo categorie generali — non inserire mai nomi, numeri di unità o informazioni classificate.",
+        lblStatus: "Rapporto di impiego / Cassa pensioni",
+        optFedCurrent: "Dipendente federale attuale (assicurato Publica)",
+        optFedFormer: "Ex dipendente federale (assicurato Publica)",
+        optMilitia: "Solo milizia dell'Esercito svizzero / militare (non personale federale)",
+        optContractor: "Collaboratore esterno / fornitore difesa (es. RUAG / partner IT)",
+        lblDivision: "Ufficio / Unità organizzativa principale del DDPS",
+        divGsVbs: "Segreteria generale (SG-DDPS)",
+        divVtg: "Esercito svizzero — Generale / Forze terrestri / Logistica (Aggruppamento Difesa)",
+        divAir: "Forze aeree svizzere",
+        divMp: "Polizia militare / Forze speciali / Sicurezza militare (PM / CFS / Sic mil)",
+        divNdb: "Servizio delle attività informative della Confederazione (SIC)",
+        divArmasuisse: "Ufficio federale dell'armamento (armasuisse)",
+        divCyber: "Comando Ciber / TIC (Cdo Ciber / ex-BAC)",
+        divBabs: "Ufficio federale della protezione della popolazione (UFPP)",
+        divBaspo: "Ufficio federale dello sport (UFSPO)",
+        divOther: "Altro dipartimento federale svizzero (non DDPS admin.ch)",
+        lblPeriods: "Periodi di impiego / servizio attivi",
+        perRecent: "Attuale / recente",
+        perLms: "Periodo LMS",
+        perPre2020: "Prima del 2020",
+        perArchive: "Storico / RUAG",
+        lblRoles: "Funzioni e piattaforme utilizzate (scelta multipla)",
+        roleSens: "Funzione con abilitazione di sicurezza / riservata / altamente sensibile",
+        roleSensSub: "Intelligence, operazioni speciali, quadri superiori o funzioni con CSP",
+        roleProc: "Acquisti / Contatti con fornitori esterni della difesa",
+        roleProcSub: "Contratti o corrispondenza regolare con fornitori esterni (RUAG, Ultra, IT)",
+        roleSp: "Utilizzo di spazi SharePoint federali / UFIT",
+        roleSpSub: "Portali collaborativi ospitati dall'UFIT (incidente lug.–ago. 2026)",
+        roleLms: "Utilizzo della piattaforma e-learning dell'Esercito svizzero (LMS)",
+        roleLmsSub: "Account attivo su LMS intorno al 2021",
+        sec2Title: "2. Impronta digitale personale e igiene",
+        sec2Sub: "Stima l'esposizione secondaria tramite violazioni commerciali, correlazione OSINT e infostealer.",
+        lblEmailReuse: "Riutilizzo dell'e-mail di lavoro su siti esterni",
+        emailNone: "Mai — uso strettamente interno / ufficiale",
+        emailSome: "Occasionalmente — conferenze, hotel, newsletter professionali",
+        emailFreq: "Frequentemente — servizi commerciali, forum o LinkedIn",
+        lblOsint: "Visibilità OSINT pubblica (LinkedIn, elenchi, social media)",
+        osintLow: "Bassa — datore di lavoro DDPS e funzione non elencati pubblicamente",
+        osintMed: "Moderata — DDPS / Amministrazione federale indicati con titolo generico",
+        osintHigh: "Alta — divisione specifica, unità o progetti di difesa visibili pubblicamente",
+        lblHygiene: "Igiene di dispositivi e credenziali",
+        hygStrict: "Rigorosa — solo dispositivi di lavoro gestiti, password uniche e MFA ovunque",
+        hygMixed: "Mista — accessi occasionali da dispositivi privati o lieve riutilizzo di password",
+        hygRisky: "A rischio — accessi frequenti da dispositivi non gestiti o password riutilizzate",
+        lblHibp: "Risultato autoverifica esterna (iBarry / Have I Been Pwned)",
+        hibpUnchecked: "Non ancora verificato (verifica esternamente — non inserire mai l'e-mail qui)",
+        hibpClean: "Verificato esternamente — 0 violazioni rilevate",
+        hibpMinor: "Verificato esternamente — 1–2 violazioni commerciali rilevate",
+        hibpMajor: "Verificato esternamente — 3+ violazioni o password / infostealer rilevato",
+        resTitle: "Barometro del rischio di esposizione",
+        resSub: "Stima in tempo reale che combina incidenti noti con la sensibilità personale e funzionale.",
+        meterPersonal: "Esposizione dei dati personali (PII)",
+        meterPersonalDesc: "Probabilità che dati personali (AVS, salario, indirizzo, e-mail, credenziali) compaiano in fughe di dati.",
+        meterFunction: "Impatto legato a funzione e divisione",
+        meterFunctionDesc: "Sovrapposizione con incidenti della propria unità e sensibilità operativa del ruolo.",
+        matrixY: "Rischio funzione",
+        matrixX: "Esposizione PII personale →",
+        incTitle: "Incidenti pubblici potenzialmente rilevanti",
+        showAll: "Mostra anche le voci non corrispondenti",
+        incSub: "Basato esclusivamente su incidenti pubblici di autorità e fornitori svizzeri (nessun accesso ai dati trafugati).",
+        actTitle: "Checklist difensiva personalizzata",
+        actSub: "Azioni concrete ordinate per priorità secondo il tuo profilo. Le spunte restano solo in memoria.",
+        auditTitle: "Trasparenza: formula di calcolo e catalogo incidenti integrato (JSON)",
+        auditDesc: "Puoi verificare o aggiornare questo strumento modificando direttamente l'array INCIDENTS in questo singolo file HTML.",
+        footerNote: "Avvertenza: questo barometro fornisce un'autovalutazione indicativa basata sugli incidenti informatici resi pubblici fino a fine 2026. Non interroga banche dati trafugate e non può confermare una compromissione individuale. Per indicazioni ufficiali o sospetta compromissione, contatta l'incaricato della sicurezza delle informazioni (ISBO) del DDPS o l'Ufficio federale della cibersicurezza (UFCS).",
+        assessmentLabel: "Valutazione:",
+        tiers: { low: "Basso", moderate: "Moderato", elevated: "Elevato", critical: "Critico" },
+        matchLabels: { high: "Alta prob.", possible: "Possibile", indirect: "Indiretto / Basso", none: "Nessun nesso" },
+        prio: { now: "Immediato", soon: "Breve termine", ongoing: "OPSEC continuo" },
+        matrixLegendTpl: (pTier, fTier) => `Il tuo profilo si colloca a <strong>${pTier}</strong> (esposizione PII) × <strong>${fTier}</strong> (rischio funzione/divisione). Un rischio funzionale più alto amplifica l'impatto di qualsiasi dato esposto (spear-phishing mirato, ingegneria sociale o correlazione da parte di intelligence estere).`,
+        noIncidents: "Nessun incidente principale del catalogo corrisponde direttamente al tuo profilo. Mantieni buone pratiche per password e OSINT."
+      }
+    };
+
+    const SUPPORTED_LANGS = ["en", "de", "fr", "it"];
+    let currentLang = "en";
+
+    function setLang(lang) {
+      if (!SUPPORTED_LANGS.includes(lang)) return;
+      currentLang = lang;
+      SUPPORTED_LANGS.forEach(code => {
+        const btn = document.getElementById(`btn-${code}`);
+        if (btn) btn.classList.toggle("active", code === lang);
+      });
+      document.documentElement.lang = lang;
+
+      const dict = I18N[lang];
+      document.title = dict.title;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+      initCatalogPreview();
+      recalculate();
+    }
+
+    function getContext() {
+      const periods = Array.from(document.querySelectorAll('input[name="period"]:checked')).map(i => i.value);
+      const roles = Array.from(document.querySelectorAll('input[name="role"]:checked')).map(i => i.value);
+      return {
+        status: document.getElementById("employmentStatus").value,
+        division: document.getElementById("division").value,
+        periods,
+        roles,
+        emailReuse: document.getElementById("emailReuse").value,
+        osint: document.getElementById("osintProfile").value,
+        hygiene: document.getElementById("deviceHygiene").value,
+        hibp: document.getElementById("hibpResult").value,
+        showAll: document.getElementById("showAllIncidents").checked
+      };
+    }
+
+    function scoreToTier(score) {
+      if (score >= 75) return "critical";
+      if (score >= 50) return "elevated";
+      if (score >= 25) return "moderate";
+      return "low";
+    }
+
+    function tierColor(tier) {
+      return { low: "#16794c", moderate: "#b4690e", elevated: "#d9531e", critical: "#b91c1c" }[tier];
+    }
+
+    function tierIndex(score) {
+      if (score >= 75) return 3;
+      if (score >= 50) return 2;
+      if (score >= 25) return 1;
+      return 0;
+    }
+
+    function buildSummary(overallTier) {
+      const summaries = {
+        critical: {
+          en: "Critical Exposure Profile: High likelihood of compromised personal data (notably Publica/PK Softech or Xplain) combined with a high-sensitivity VBS division or role. Immediate coordination with your internal security officer (ISBO) and strict anti-phishing / OPSEC measures are strongly advised.",
+          de: "Kritisches Expositionsprofil: Hohe Wahrscheinlichkeit für kompromittierte Personendaten (insbesondere Publica/PK Softech oder Xplain) in Kombination mit einer exponierten bzw. sicherheitssensitiven Funktion. Sofortige Abstimmung mit interner Sicherheitsstelle (ISBO) und konsequente OPSEC-Massnahmen werden dringend empfohlen.",
+          fr: "Profil d'exposition critique : forte probabilité de données personnelles compromises (notamment Publica/PK Softech ou Xplain) combinée à une division ou fonction très sensible du DDPS. Une coordination immédiate avec votre responsable de la sécurité (ISBO) et des mesures strictes anti-hameçonnage / OPSEC sont vivement recommandées.",
+          it: "Profilo di esposizione critico: alta probabilità di dati personali compromessi (in particolare Publica/PK Softech o Xplain) combinata con una divisione o funzione altamente sensibile del DDPS. Si raccomanda vivamente il coordinamento immediato con l'incaricato interno della sicurezza (ISBO) e rigorose misure anti-phishing / OPSEC."
+        },
+        elevated: {
+          en: "Elevated Exposure Profile: One or more significant incidents (e.g., federal pension supplier, defense vendor leak, or credential exposure) overlap strongly with your profile. Expect heightened risk of targeted spear-phishing referencing real personal or workplace details.",
+          de: "Erhöhtes Expositionsprofil: Mindestens ein relevanter Vorfall (z. B. Bundes-Pensionskasse, Lieferantenleck oder externe E-Mail-Exposition) überschneidet sich deutlich mit Ihrem Profil. Rechnen Sie mit gezieltem Spear-Phishing, das echte persönliche oder berufliche Angaben verwendet.",
+          fr: "Profil d'exposition élevé : un ou plusieurs incidents majeurs (ex. prestataire de la caisse de pensions, fournisseur de défense ou fuite d'identifiants) recoupent nettement votre profil. Attendez-vous à un risque accru de hameçonnage ciblé utilisant de vraies informations personnelles ou professionnelles.",
+          it: "Profilo di esposizione elevato: uno o più incidenti significativi (es. fornitore della cassa pensioni federale, fuga presso fornitori della difesa o esposizione di credenziali) si sovrappongono nettamente al tuo profilo. Prevedi un rischio maggiore di spear-phishing mirato con dettagli personali o lavorativi reali."
+        },
+        moderate: {
+          en: "Moderate Exposure Profile: Partial overlap with known supplier or third-party incidents is possible. Run an external self-check on iBarry / HIBP and tighten credential separation and public OSINT visibility.",
+          de: "Moderates Expositionsprofil: Einzelne Überschneidungen mit bekannten Lieferanten- oder Drittanbieter-Vorfällen sind möglich. Prüfen Sie Ihre E-Mail-Adressen extern (iBarry / HIBP) und halten Sie Ihre Zugangsdaten sowie öffentliche Profile schlank.",
+          fr: "Profil d'exposition modéré : des recoupements partiels avec des incidents de prestataires ou de tiers sont possibles. Effectuez une vérification externe sur iBarry / HIBP et renforcez la séparation des identifiants ainsi que la discrétion OSINT.",
+          it: "Profilo di esposizione moderato: è possibile una sovrapposizione parziale con incidenti di fornitori o terze parti. Esegui una verifica esterna su iBarry / HIBP e rafforza la separazione delle credenziali e la discrezione OSINT."
+        },
+        low: {
+          en: "Low Exposure Profile: Limited direct overlap with major cataloged leaks combined with strong personal hygiene. Stay alert for generic phishing and future BACS/NCSC supplier advisories.",
+          de: "Geringes Expositionsprofil: Geringe direkte Überschneidung mit den bekannten Hauptlecks bei gleichzeitig guter digitaler Hygiene. Bleiben Sie dennoch aufmerksam gegenüber Phishing und neuen Lieferketten-Warnungen des BACS.",
+          fr: "Profil d'exposition faible : recoupement direct limité avec les fuites majeures répertoriées, allié à une bonne hygiène numérique. Restez vigilant face au hameçonnage générique et aux futurs avis de l'OFCS.",
+          it: "Profilo di esposizione basso: sovrapposizione diretta limitata con le principali fughe catalogate, unita a una buona igiene digitale. Rimani comunque attento al phishing generico e ai futuri avvisi dell'UFCS."
+        }
+      };
+      return summaries[overallTier][currentLang];
+    }
+
+    function buildActions(ctx, matchedIds) {
+      const actions = [];
+      const add = (prio, texts) => actions.push({ prio, text: texts[currentLang] });
+
+      if (matchedIds.has("publica_pk_softech_2026")) {
+        add("now", {
+          en: "Review official Publica & VBS communications on the PK Softech (2026) incident; treat any unsolicited call, letter, or email quoting your AHV number, salary, or pension balance as potential social engineering.",
+          de: "Offizielle Informationen von Publica & VBS zum PK-Softech-Vorfall (2026) prüfen; unaufgeforderte Anrufe, Briefe oder E-Mails mit Ihrer AHV-Nummer, Lohnhöhe oder Pensionskassendaten als mögliches Social Engineering behandeln.",
+          fr: "Consultez les communications officielles de Publica et du DDPS sur l'incident PK Softech (2026) ; considérez tout appel, courrier ou e-mail non sollicité mentionnant votre numéro AVS, votre salaire ou votre avoir LPP comme une tentative potentielle d'ingénierie sociale.",
+          it: "Consulta le comunicazioni ufficiali di Publica e del DDPS sull'incidente PK Softech (2026); tratta qualsiasi chiamata, lettera o e-mail non richiesta che citi il tuo numero AVS, salario o avere previdenziale come possibile ingegneria sociale."
+        });
+        add("soon", {
+          en: "Monitor bank statements, e-banking alerts, and Swiss credit/address-change notifications for identity misuse.",
+          de: "Kontoauszüge, E-Banking-Meldungen sowie Adress-/Bonitätsänderungen auf Anzeichen von Identitätsmissbrauch überwachen.",
+          fr: "Surveillez vos relevés bancaires, alertes e-banking et notifications de changement d'adresse ou de solvabilité pour détecter toute usurpation d'identité.",
+          it: "Monitora estratti conto, avvisi e-banking e notifiche di cambio indirizzo o solvibilità per rilevare eventuali abusi d'identità."
+        });
+      }
+
+      if (["ndb", "mp_special"].includes(ctx.division) || ctx.roles.includes("sensitive_ops")) {
+        add("now", {
+          en: "Escalate through internal VBS / NDB Information Security (ISBO) channels to verify whether role-specific protective measures or identity-shielding reviews apply to you.",
+          de: "Über interne VBS-/NDB-Sicherheitskanäle (ISBO) abklären, ob für Ihre Funktion spezifische Schutzmassnahmen oder eine Überprüfung der Abschirmung angezeigt sind.",
+          fr: "Signalez la situation via les canaux internes de sécurité de l'information (ISBO) du DDPS / SRC afin de vérifier si des mesures de protection spécifiques ou une révision de votre protection d'identité s'imposent.",
+          it: "Segnala tramite i canali interni di sicurezza delle informazioni (ISBO) del DDPS / SIC per verificare se siano necessarie misure protettive specifiche o una revisione della schermatura dell'identità."
+        });
+      }
+
+      if (matchedIds.has("xplain_2023") || matchedIds.has("ultra_2024") || matchedIds.has("concevis_2023")) {
+        add("soon", {
+          en: "Expect realistic vendor- or colleague-impersonation emails (spear-phishing) referencing real past projects, contracts, or unit names; verify unusual requests out-of-band.",
+          de: "Mit realistischen Phishing-E-Mails im Namen von Lieferanten oder Kolleginnen/Kollegen rechnen, die reale Projekte oder Einheiten nennen; ungewöhnliche Anfragen immer über einen Zweitkanal verifizieren.",
+          fr: "Attendez-vous à des e-mails réalistes usurpant l'identité de fournisseurs ou de collègues et citant de vrais projets, contrats ou unités ; vérifiez toujours toute demande inhabituelle par un second canal.",
+          it: "Aspettati e-mail realistiche che imitano fornitori o colleghi citando progetti, contratti o unità reali; verifica sempre le richieste insolite tramite un secondo canale."
+        });
+      }
+
+      if (matchedIds.has("bit_sharepoint_2026") || matchedIds.has("army_lms_2021")) {
+        add("soon", {
+          en: "Confirm your federal/army portal passwords have been rotated since the incident and ensure you never reuse those credentials on personal services.",
+          de: "Sicherstellen, dass Passwörter für Bundes-/Armeeportale seit dem Vorfall geändert wurden und niemals auf privaten Diensten wiederverwendet werden.",
+          fr: "Vérifiez que vos mots de passe des portails fédéraux/de l'Armée ont été renouvelés depuis l'incident et ne les réutilisez jamais sur des services privés.",
+          it: "Conferma che le password dei portali federali/dell'Esercito siano state cambiate dopo l'incidente e non riutilizzarle mai su servizi personali."
+        });
+      }
+
+      if (ctx.hibp === "unchecked") {
+        add("soon", {
+          en: "Independently check your personal and work email addresses on iBarry (ibarry.ch) or Have I Been Pwned (haveibeenpwned.com) — never enter credentials into unofficial checkers.",
+          de: "Prüfen Sie Ihre privaten und dienstlichen E-Mail-Adressen selbstständig auf iBarry (ibarry.ch) oder Have I Been Pwned (haveibeenpwned.com).",
+          fr: "Vérifiez de manière autonome vos adresses e-mail privées et professionnelles sur iBarry (ibarry.ch) ou Have I Been Pwned (haveibeenpwned.com) — n'entrez jamais vos identifiants sur des sites non officiels.",
+          it: "Verifica autonomamente i tuoi indirizzi e-mail privati e di lavoro su iBarry (ibarry.ch) o Have I Been Pwned (haveibeenpwned.com) — non inserire mai credenziali su siti non ufficiali."
+        });
+      }
+
+      if (ctx.emailReuse !== "none" || ctx.hibp === "minor" || ctx.hibp === "major") {
+        add("now", {
+          en: "Remove @vbs.admin.ch / @vtg.admin.ch / @admin.ch addresses from external commercial accounts, rotate any reused passwords using a password manager, and enforce phishing-resistant MFA.",
+          de: "Dienstliche Adressen (@vbs.admin.ch / @vtg.admin.ch / @admin.ch) von externen kommerziellen Diensten entfernen, wiederverwendete Passwörter sofort ersetzen und Phishing-resistente MFA aktivieren.",
+          fr: "Retirez les adresses @vbs.admin.ch / @vtg.admin.ch / @admin.ch des comptes commerciaux externes, remplacez tout mot de passe réutilisé à l'aide d'un gestionnaire et activez une MFA résistante au hameçonnage.",
+          it: "Rimuovi gli indirizzi @vbs.admin.ch / @vtg.admin.ch / @admin.ch dagli account commerciali esterni, sostituisci subito eventuali password riutilizzate con un password manager e attiva MFA resistente al phishing."
+        });
+      }
+
+      if (ctx.hygiene !== "strict") {
+        add("now", {
+          en: "Stop accessing government or sensitive portals from unmanaged personal devices; run a malware scan on personal machines and revoke active browser sessions if compromised.",
+          de: "Keine Zugriffe auf Bundes- oder sensible Portale von unverwalteten Privatgeräten; Privatgeräte auf Schadsoftware prüfen und aktive Browser-Sessions widerrufen.",
+          fr: "Cessez d'accéder aux portails fédéraux ou sensibles depuis des appareils personnels non gérés ; effectuez une analyse antivirus sur vos appareils privés et révoquez les sessions actives en cas de doute.",
+          it: "Smetti di accedere a portali federali o sensibili da dispositivi personali non gestiti; esegui una scansione antimalware sui dispositivi privati e revoca le sessioni browser attive in caso di sospetta compromissione."
+        });
+      }
+
+      if (ctx.osint !== "low") {
+        add("ongoing", {
+          en: "Minimize public OSINT exposure: generalize your LinkedIn/social-media job title, remove specific VBS unit/project mentions, and tighten family/location privacy settings.",
+          de: "Öffentliche OSINT-Spuren reduzieren: Funktionsbezeichnung auf LinkedIn/Social Media verallgemeinern, konkrete VBS-Einheiten/Projekte entfernen und Privatsphäre-Einstellungen verschärfen.",
+          fr: "Réduisez votre empreinte OSINT publique : généralisez votre intitulé de poste sur LinkedIn/les réseaux sociaux, supprimez les mentions d'unités ou projets précis du DDPS et restreignez la confidentialité familiale/géographique.",
+          it: "Riduci l'esposizione OSINT pubblica: rendi generico il titolo professionale su LinkedIn/social media, rimuovi riferimenti a unità o progetti specifici del DDPS e rafforza la privacy familiare e di localizzazione."
+        });
+      }
+
+      add("ongoing", {
+        en: "Report suspicious approaches, extortion emails, or spear-phishing attempts to your VBS security contact and the National Cyber Security Centre (BACS / ncsc.admin.ch).",
+        de: "Verdächtige Kontaktaufnahmen, Erpressungsmails oder Spear-Phishing-Versuche umgehend der VBS-Sicherheitsstelle sowie dem BACS (ncsc.admin.ch) melden.",
+        fr: "Signalez immédiatement toute approche suspecte, tentative d'extorsion ou hameçonnage ciblé à votre contact de sécurité DDPS ainsi qu'à l'OFCS (ncsc.admin.ch).",
+        it: "Segnala immediatamente contatti sospetti, e-mail estorsive o tentativi di spear-phishing al tuo referente per la sicurezza del DDPS e all'UFCS (ncsc.admin.ch)."
+      });
+
+      return actions;
+    }
+
+    function renderMatrix(personalScore, funcScore) {
+      const grid = document.getElementById("riskMatrix");
+      grid.innerHTML = "";
+      const pIdx = tierIndex(personalScore); // 0..3 left->right
+      const fIdx = tierIndex(funcScore);     // 0..3 bottom->top
+
+      const severityMap = [
+        ["m-mod",  "m-high", "m-crit", "m-crit"], // fIdx 3
+        ["m-low",  "m-mod",  "m-high", "m-crit"], // fIdx 2
+        ["m-low",  "m-mod",  "m-high", "m-high"], // fIdx 1
+        ["m-low",  "m-low",  "m-mod",  "m-high"]  // fIdx 0
+      ];
+
+      for (let row = 0; row < 4; row++) {
+        const yVal = 3 - row;
+        for (let col = 0; col < 4; col++) {
+          const cell = document.createElement("div");
+          const isCurrent = (col === pIdx && yVal === fIdx);
+          cell.className = `m-cell ${severityMap[row][col]} ${isCurrent ? "active" : ""}`;
+          cell.textContent = isCurrent ? "●" : "";
+          grid.appendChild(cell);
+        }
+      }
+
+      const dict = I18N[currentLang];
+      const pTierLabel = dict.tiers[scoreToTier(personalScore)];
+      const fTierLabel = dict.tiers[scoreToTier(funcScore)];
+      document.getElementById("matrixLegend").innerHTML = dict.matrixLegendTpl(pTierLabel, fTierLabel);
+    }
+
+    function updateCheckCardStyles() {
+      document.querySelectorAll(".check-card").forEach(card => {
+        const inp = card.querySelector("input");
+        card.classList.toggle("selected", inp && inp.checked);
+      });
+    }
+
+    function recalculate() {
+      updateCheckCardStyles();
+      const ctx = getContext();
+      const dict = I18N[currentLang];
+
+      const evaluated = INCIDENTS.map(inc => ({
+        inc,
+        res: inc.evaluate(ctx)
+      }));
+
+      let piiScore = 0;
+      let funcScore = 0;
+
+      evaluated.forEach(({ res }) => {
+        piiScore += res.pii;
+        funcScore += res.func;
+      });
+
+      const divSensitivity = {
+        ndb: 28,
+        mp_special: 24,
+        cyber_cmd: 16,
+        air_force: 14,
+        armasuisse: 14,
+        gs_vbs: 10,
+        vtg_general: 8,
+        babs: 6,
+        baspo: 4,
+        other_fed: 6
+      }[ctx.division] || 6;
+
+      funcScore += divSensitivity;
+      if (ctx.roles.includes("sensitive_ops")) funcScore += 18;
+      if (ctx.osint === "high") funcScore += 12;
+      else if (ctx.osint === "medium") funcScore += 5;
+
+      if (ctx.hibp === "clean") piiScore = Math.max(0, piiScore - 6);
+
+      piiScore = Math.min(100, Math.max(0, Math.round(piiScore)));
+      funcScore = Math.min(100, Math.max(0, Math.round(funcScore)));
+
+      let overall = Math.round(piiScore * 0.52 + funcScore * 0.48);
+      if (piiScore >= 40 && funcScore >= 50) {
+        overall = Math.min(100, overall + 10);
+      }
+      const overallTier = scoreToTier(overall);
+      const piiTier = scoreToTier(piiScore);
+      const funcTier = scoreToTier(funcScore);
+
+      const arcLength = 276.46;
+      const offset = arcLength * (1 - overall / 100);
+      const gaugeArc = document.getElementById("gaugeArc");
+      gaugeArc.style.strokeDashoffset = offset.toFixed(1);
+      gaugeArc.style.stroke = tierColor(overallTier);
+
+      const angle = -90 + (overall / 100) * 180;
+      document.getElementById("gaugeNeedle").setAttribute("transform", `rotate(${angle.toFixed(1)} 110 112)`);
+
+      document.getElementById("overallScore").textContent = `${overall} / 100`;
+      const tierEl = document.getElementById("overallTier");
+      tierEl.textContent = dict.tiers[overallTier];
+      tierEl.className = `gauge-tier tier-${overallTier}`;
+
+      document.getElementById("personalScoreTxt").textContent = `${piiScore} / 100 (${dict.tiers[piiTier]})`;
+      const pBar = document.getElementById("personalBar");
+      pBar.style.width = `${piiScore}%`;
+      pBar.style.backgroundColor = tierColor(piiTier);
+
+      document.getElementById("functionScoreTxt").textContent = `${funcScore} / 100 (${dict.tiers[funcTier]})`;
+      const fBar = document.getElementById("functionBar");
+      fBar.style.width = `${funcScore}%`;
+      fBar.style.backgroundColor = tierColor(funcTier);
+
+      const summaryEl = document.getElementById("summaryText");
+      summaryEl.textContent = buildSummary(overallTier);
+      summaryEl.style.borderLeftColor = tierColor(overallTier);
+
+      renderMatrix(piiScore, funcScore);
+
+      const rank = { high: 3, possible: 2, indirect: 1, none: 0 };
+      evaluated.sort((a, b) => rank[b.res.level] - rank[a.res.level] || (b.res.pii + b.res.func) - (a.res.pii + a.res.func));
+
+      const incContainer = document.getElementById("incidentsContainer");
+      incContainer.innerHTML = "";
+      const matchedIds = new Set();
+
+      const visible = evaluated.filter(({ res }) => ctx.showAll || res.level !== "none");
+      if (visible.length === 0) {
+        incContainer.innerHTML = `<p style="font-size:0.86rem; color:var(--muted);">${dict.noIncidents}</p>`;
+      } else {
+        visible.forEach(({ inc, res }) => {
+          if (res.level !== "none") matchedIds.add(inc.id);
+          const badgeClass = {
+            high: "tier-critical",
+            possible: "tier-moderate",
+            indirect: "tier-low",
+            none: ""
+          }[res.level];
+
+          const div = document.createElement("div");
+          div.className = `incident-card match-${res.level}`;
+          div.innerHTML = `
+            <div class="incident-head">
+              <span class="incident-title">${inc.name[currentLang]}</span>
+              <span class="match-badge ${badgeClass}" style="${res.level === 'none' ? 'background:#e2e8f0;color:#475569;' : ''}">${dict.matchLabels[res.level]}</span>
+            </div>
+            <div class="incident-meta">${inc.year[currentLang]} • ${inc.actor[currentLang]}</div>
+            <div style="font-size:0.84rem;">${inc.summary[currentLang]}</div>
+            <div class="reason-box"><strong>${dict.assessmentLabel}</strong> ${res.reason[currentLang]}</div>
+            <div class="tag-row">
+              ${inc.dataTypes[currentLang].map(t => `<span class="tag">${t}</span>`).join("")}
+            </div>
+          `;
+          incContainer.appendChild(div);
+        });
+      }
+
+      const actions = buildActions(ctx, matchedIds);
+      const actContainer = document.getElementById("actionsContainer");
+      actContainer.innerHTML = "";
+      actions.forEach(act => {
+        const label = document.createElement("label");
+        label.className = "action-item";
+        label.innerHTML = `
+          <input type="checkbox" onchange="this.parentElement.classList.toggle('done', this.checked)" />
+          <span><span class="prio prio-${act.prio}">${dict.prio[act.prio]}</span>${act.text}</span>
+        `;
+        actContainer.appendChild(label);
+      });
+    }
+
+    function resetForm() {
+      document.getElementById("employmentStatus").value = "federal_current";
+      document.getElementById("division").value = "gs_vbs";
+      document.querySelectorAll('input[name="period"]').forEach(cb => {
+        cb.checked = (cb.value === "2025_2026" || cb.value === "2023_2024");
+      });
+      document.querySelectorAll('input[name="role"]').forEach(cb => cb.checked = false);
+      document.getElementById("emailReuse").value = "none";
+      document.getElementById("osintProfile").value = "low";
+      document.getElementById("deviceHygiene").value = "strict";
+      document.getElementById("hibpResult").value = "unchecked";
+      document.getElementById("showAllIncidents").checked = false;
+      recalculate();
+    }
+
+    function initCatalogPreview() {
+      const preview = INCIDENTS.map(({ id, year, actor, name, dataTypes }) => ({
+        id,
+        year: year[currentLang],
+        actor: actor[currentLang],
+        name: name[currentLang],
+        dataTypes: dataTypes[currentLang]
+      }));
+      document.getElementById("catalogJson").textContent = JSON.stringify(preview, null, 2);
+    }
+
+    initCatalogPreview();
+    recalculate();
+  </script>
+</body>
+</html>
